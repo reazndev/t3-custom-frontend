@@ -362,6 +362,7 @@ import {
 } from "./preparingComposerImages";
 import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
+import { useSingleLineComposer } from "./useSingleLineComposer";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
@@ -458,6 +459,7 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  controlsHost?: HTMLDivElement | null;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -1322,6 +1324,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [composerMenuAnchor, setComposerMenuAnchor] = useState<HTMLDivElement | null>(null);
   const [hasWrappedPrompt, observeWrappedPrompt] = useComposerMultilinePrompt();
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
+  const isComposerSingleLine =
+    useSingleLineComposer({
+      needsRoom:
+        hasMultilinePrompt ||
+        pendingUserInputs.length > 0 ||
+        composerImages.length + composerFiles.length > 0,
+      draftEmpty: prompt.length === 0,
+    }) && !isMobileViewport;
   // A pending question stays expanded: its card moves into the banner dock,
   // so collapsing would leave the surface empty and squashed beneath it.
   const isComposerCollapsedMobile =
@@ -4436,6 +4446,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
     },
   );
+  const footerControls = (
+    <div
+      ref={attachExpandedComposerControls}
+      data-chat-composer-controls="footer"
+      data-chat-composer-footer-controls="true"
+      className={cn("relative flex min-w-0 flex-1 items-center justify-end gap-0.5")}
+    >
+      {composerControls}
+    </div>
+  );
   const composerForm = (
     <form
       ref={composerFormRef}
@@ -4560,6 +4580,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ref={composerSurfaceRef}
             data-chat-composer-surface="true"
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
+            data-chat-composer-single-line={isComposerSingleLine ? "true" : "false"}
             className={cn(
               "rounded-2xl transition-[background-color] duration-200",
               "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
@@ -4904,14 +4925,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   }
                   className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2"
                 >
-                  <div
-                    ref={attachExpandedComposerControls}
-                    data-chat-composer-controls="footer"
-                    data-chat-composer-footer-controls="true"
-                    className={cn("relative flex min-w-0 flex-1 items-center justify-end gap-0.5")}
-                  >
-                    {composerControls}
-                  </div>
+                  {props.controlsHost ? null : footerControls}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
@@ -5000,6 +5014,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   return (
     <>
       {composerForm}
+      {props.controlsHost && createPortal(footerControls, props.controlsHost)}
       {addProviderRequest ? (
         <Suspense fallback={null}>
           <LazyComposerAddProviderDialog

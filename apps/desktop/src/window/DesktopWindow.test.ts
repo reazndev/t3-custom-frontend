@@ -1009,12 +1009,14 @@ describe("DesktopWindow", () => {
   );
 
   it.effect.each([
-    { platform: "linux" as const, expectedHeight: 52 },
-    { platform: "win32" as const, expectedHeight: 40 },
+    { platform: "linux" as const, desktop: "Hyprland", expectedHeight: null },
+    { platform: "linux" as const, desktop: "GNOME", expectedHeight: 52 },
+    { platform: "win32" as const, desktop: "", expectedHeight: 40 },
   ])(
-    "sets titleBarOverlay height to $expectedHeight on $platform",
-    ({ platform, expectedHeight }) =>
+    "sets titleBarOverlay for $platform $desktop",
+    ({ platform, desktop, expectedHeight }) =>
       Effect.gen(function* () {
+        vi.stubEnv("XDG_CURRENT_DESKTOP", desktop);
         const fakeWindow = makeFakeBrowserWindow();
         const createdWindowOptions: Array<Electron.BrowserWindowConstructorOptions> = [];
         const layer = layerTest({
@@ -1032,10 +1034,14 @@ describe("DesktopWindow", () => {
 
         assert.equal(createdWindowOptions.length, 1);
         const overlay = createdWindowOptions[0]?.titleBarOverlay;
+        if (expectedHeight === null) {
+          assert.equal(overlay, false);
+          return;
+        }
         assert.isObject(overlay);
         if (typeof overlay === "object") {
           assert.equal(overlay.height, expectedHeight);
         }
-      }),
+      }).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
   );
 });

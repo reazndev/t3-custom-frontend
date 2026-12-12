@@ -340,6 +340,10 @@ import {
   useThreadCheckpointSummaries,
 } from "../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
+import { EnvironmentArt } from "./chat/EnvironmentArt";
+import { HeaderEnvironmentSelector } from "./chat/HeaderEnvironmentSelector";
+import { isLocalMachineTarget } from "../connection/desktopLocal";
+import { ComposerChanges, ComposerSubagents } from "./chat/ComposerActivity";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import {
   buildComposerPromptHistoryEntries,
@@ -1469,6 +1473,8 @@ export default function ChatView(props: ChatViewProps) {
 
   const activeEnvironment =
     activeThread == null ? null : (environmentById.get(activeThread.environmentId) ?? null);
+  const target = activeEnvironment?.entry.target;
+  const scene = target ? (isLocalMachineTarget(target) ? "meadow" : "clouds") : null;
   const activeEnvironmentUnavailable =
     activeEnvironment !== null && activeEnvironment.connection.phase !== "connected";
   const activeEnvironmentUnavailableLabel = activeEnvironment?.label ?? null;
@@ -2122,11 +2128,12 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
+  const [composerControlsHost, setComposerControlsHost] = useState<HTMLDivElement | null>(null);
   const showComposerContextStrip =
     !embedded &&
     shouldShowComposerContextStrip({
       isDraftHeroState,
-      persistInActiveThreads: settings.persistComposerContextStrip,
+      persistInActiveThreads: !isMobileViewport || settings.persistComposerContextStrip,
       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
       isGitRepo,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
@@ -3993,6 +4000,25 @@ export default function ChatView(props: ChatViewProps) {
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
+            {!isMobileViewport && (
+              <HeaderEnvironmentSelector
+                project={activeProject}
+                isScratchProject={activeProjectIsScratch}
+                environmentId={activeThread.environmentId}
+                {...(canChangeEnvironment
+                  ? { onEnvironmentChange: onEnvironmentChangeStable }
+                  : {})}
+                autoEnvironmentLabel={autoEnvironmentLabel}
+                onAutoEnvironment={
+                  draftId &&
+                  !envLocked &&
+                  canAutoBalanceEnvironments &&
+                  loadBalancingSettings.loadBalancingEnabled
+                    ? onAutoEnvironmentStable
+                    : undefined
+                }
+              />
+            )}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
@@ -4191,6 +4217,9 @@ export default function ChatView(props: ChatViewProps) {
               )}
             </div>
 
+            {scene && !embedded && !isMobileViewport && (
+              <EnvironmentArt scene={scene} panorama={isDraftHeroState} />
+            )}
             <div
               {...workspaceAreaProps(
                 "composer",
@@ -4276,6 +4305,7 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
+                                controlsHost={composerControlsHost}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
@@ -4449,7 +4479,10 @@ export default function ChatView(props: ChatViewProps) {
                             )}
                           </div>
                         </ComposerSurface.Host>
-                        <div className="min-h-0">
+                        <div
+                          data-composer-info={!isMobileViewport && composerMounted ? "" : undefined}
+                          className="min-h-0"
+                        >
                           <div
                             data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
                             className="relative z-0"
@@ -4457,6 +4490,7 @@ export default function ChatView(props: ChatViewProps) {
                             {showComposerContextStrip && (
                               <div className="pointer-events-auto">
                                 <BranchToolbar
+                                  environmentInHeader={!isMobileViewport}
                                   forceNewWorktree={multipleModelSelections !== null}
                                   ref={branchToolbarRef}
                                   environmentId={activeThread.environmentId}
@@ -4521,6 +4555,28 @@ export default function ChatView(props: ChatViewProps) {
                               </div>
                             )}
                           </div>
+                          {!isMobileViewport && composerMounted && (
+                            <>
+                              {activeThreadRef &&
+                                gitStatusCwd &&
+                                liveIsGitRepo &&
+                                !activeProjectIsScratch && (
+                                  <ComposerChanges
+                                    threadRef={activeThreadRef}
+                                    cwd={gitStatusCwd}
+                                    workspaceMutationId={workspaceMutationId}
+                                    onOpen={addDiffSurfaceStable}
+                                  />
+                                )}
+                              {hasActiveSubagents && subagentsSurfaceAvailable && (
+                                <ComposerSubagents
+                                  count={activeThreadShell?.runningSubagentCount ?? 0}
+                                  onOpen={addSubagentsSurfaceStable}
+                                />
+                              )}
+                              <div ref={setComposerControlsHost} className="flex min-w-0 flex-1" />
+                            </>
+                          )}
                         </div>
                       </ComposerSurface.Shell>
                       {isDraftHeroState && composerBannerItems.length > 0 ? (

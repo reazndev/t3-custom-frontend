@@ -1,7 +1,14 @@
+import {
+  BearerConnectionTarget,
+  PrimaryConnectionTarget,
+  RelayConnectionTarget,
+  SshConnectionTarget,
+} from "@t3tools/client-runtime/connection";
+import { EnvironmentId } from "@t3tools/contracts";
 import { type DesktopEnvironmentBootstrap, PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createDesktopSecondaryBootstrapsReader } from "./desktopLocal";
+import { createDesktopSecondaryBootstrapsReader, isLocalMachineTarget } from "./desktopLocal";
 
 describe("desktop local topology reads", () => {
   it("reuses snapshots when polling returns fresh objects for the same topology", () => {
@@ -104,5 +111,25 @@ describe("desktop local topology reads", () => {
       throw new Error("IPC unavailable again");
     };
     expect(reader.readSnapshot()).toBe(removedSnapshot);
+  });
+});
+
+describe("isLocalMachineTarget", () => {
+  const base = { environmentId: EnvironmentId.make("test"), label: "ruby-dev" };
+  it.each([
+    [
+      new PrimaryConnectionTarget({
+        ...base,
+        httpBaseUrl: "http://localhost",
+        wsBaseUrl: "ws://localhost",
+      }),
+      true,
+    ],
+    [new BearerConnectionTarget({ ...base, connectionId: "local:wsl" }), true],
+    [new BearerConnectionTarget({ ...base, connectionId: "saved-server" }), false],
+    [new RelayConnectionTarget(base), false],
+    [new SshConnectionTarget({ ...base, connectionId: "ssh-1" }), false],
+  ] as const)("classifies %s independently of its label", (target, local) => {
+    expect(isLocalMachineTarget(target)).toBe(local);
   });
 });

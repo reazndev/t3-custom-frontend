@@ -1,0 +1,547 @@
+/*
+ * ruby: this fork's look, layered over the stock T3 Code tokens.
+ *
+ * Use Ruby UI colors from projects/ui/styles/_palette.scss and _layers.scss for all new surfaces.
+ * Linear's cool neutrals, ruby #a50f18 as the brand, Figtree, pill controls, 20px cards and a
+ * lowkey 3D finish (gradient caps, top highlight, soft drops). Keep every override in this file
+ * so rebasing onto a new T3 Code release only conflicts here.
+ *
+ * Loaded after index.css and unlayered, so it beats Tailwind's layered utilities. Selectors
+ * sit one element selector above the stock blocks they replace (`html:root.dark` beats
+ * `:root:is(.dark, .dark *)`), so the winner does not depend on stylesheet order.
+ */
+
+/* Light values. Everything that differs between themes is a --ru-* value. */
+html:root {
+  --ru-ruby: #a50f18;
+  --ru-ruby-deep: #8a0c14;
+  --ru-ink: 17 24 39;
+  --ru-r-card: 20px;
+  --ru-r-float: 14px;
+
+  /* Ground 0, field −1, raised +1, float +2. */
+  --ru-ground: #fafafb;
+  --ru-field: #f4f4f6;
+  --ru-field-shadow:
+    inset 0 1px rgb(var(--ru-ink) / 4%), inset 0 1px 2px rgb(var(--ru-ink) / 5%),
+    inset 0 0 0 1px rgb(var(--ru-ink) / 7%), 0 1px rgb(255 255 255 / 90%);
+  --ru-raised: #ffffff;
+  --ru-float: #ffffff;
+  --ru-message: #f0f0f3;
+  --ru-fg: #111827;
+  --ru-fg-2: #5d636f;
+  --ru-fg-3: #82868e;
+  --ru-accent-fg: var(--ru-ruby);
+  --ru-hover: rgb(var(--ru-ink) / 5%);
+  --ru-fill: rgb(var(--ru-ink) / 4%);
+  --ru-line: rgb(var(--ru-ink) / 7%);
+  --ru-input: rgb(var(--ru-ink) / 12%);
+  --ru-row-active: rgb(var(--ru-ink) / 7%);
+  --ru-row-selected: color-mix(in srgb, var(--ru-accent-fg) 10%, transparent);
+  --ru-raised-shadow:
+    inset 0 1px 0 0 #fff, inset 0 -1px 0 0 rgb(var(--ru-ink) / 4%),
+    0 0 0 1px rgb(var(--ru-ink) / 8.5%), 0 1px 2px 0 rgb(var(--ru-ink) / 6%),
+    0 4px 10px -4px rgb(var(--ru-ink) / 9%);
+  --ru-float-shadow:
+    inset 0 1px 0 0 #fff, 0 0 0 1px rgb(var(--ru-ink) / 8%), 0 2px 4px 0 rgb(var(--ru-ink) / 5%),
+    0 16px 32px -8px rgb(var(--ru-ink) / 14%);
+
+  /* Status hues from ruby-ui: text is step 900, solids are step 700. */
+  --ru-error: #e03c1b;
+  --ru-error-fg: #b12b0f;
+  --ru-success: #1ca045;
+  --ru-success-fg: #01782e;
+  --ru-warning: #ffb42f;
+  --ru-warning-fg: #855901;
+  --ru-info: #0271f3;
+  --ru-info-fg: #015dc9;
+}
+
+html:root.dark {
+  --ru-ink: 0 0 0;
+  --ru-ground: #0f1011;
+  --ru-field: #0d0e0f;
+  --ru-field-shadow:
+    inset 0 1px rgb(0 0 0 / 30%), inset 0 1px 2px rgb(0 0 0 / 30%),
+    inset 0 0 0 1px rgb(0 0 0 / 50%), 0 1px rgb(255 255 255 / 6%);
+  --ru-raised: #141516;
+  --ru-float: #18191b;
+  --ru-message: #1a1b1d;
+  --ru-fg: #f2f4f6;
+  --ru-fg-2: #aeb1b6;
+  --ru-fg-3: #83868b;
+  --ru-accent-fg: #ef958c;
+  --ru-hover: rgb(255 255 255 / 6%);
+  --ru-fill: rgb(255 255 255 / 4%);
+  --ru-line: rgb(255 255 255 / 6%);
+  --ru-input: rgb(255 255 255 / 10%);
+  --ru-row-active: rgb(255 255 255 / 9%);
+  --ru-row-selected: color-mix(in srgb, var(--ru-accent-fg) 12%, transparent);
+  --ru-raised-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 7%), inset 0 -1px 0 0 rgb(0 0 0 / 25%),
+    inset 0 0 0 1px rgb(255 255 255 / 4.5%), 0 0 0 1px rgb(0 0 0 / 55%),
+    0 1px 2px 0 rgb(0 0 0 / 40%), 0 4px 10px -4px rgb(0 0 0 / 45%);
+  --ru-float-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 8%), inset 0 0 0 1px rgb(255 255 255 / 7%),
+    0 0 0 1px rgb(0 0 0 / 60%), 0 2px 4px 0 rgb(0 0 0 / 30%), 0 20px 40px -12px rgb(0 0 0 / 60%);
+
+  --ru-error-fg: #f7927c;
+  --ru-success-fg: #82c48b;
+  --ru-warning-fg: #d8a861;
+  --ru-info: #2b7ced;
+  --ru-info-fg: #7fb3ff;
+}
+
+/* T3 Code's tokens, mapped once. Listed for both themes so it outranks the stock dark block. */
+html:root,
+html:root.dark {
+  --font-sans:
+    "Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --radius: 0.625rem;
+  --control-radius: 999px;
+
+  --background: var(--ru-ground);
+  --app-chrome-background: var(--ru-field);
+  --foreground: var(--ru-fg);
+  --card: var(--ru-raised);
+  --card-foreground: var(--ru-fg);
+  --surface-raised: var(--ru-raised);
+  --popover: var(--ru-float);
+  --popover-foreground: var(--ru-fg);
+  --primary: var(--ru-ruby);
+  --primary-foreground: #fff;
+  --secondary: var(--ru-fill);
+  --secondary-foreground: var(--ru-fg);
+  --muted: var(--ru-fill);
+  --muted-foreground: var(--ru-fg-2);
+  --placeholder: var(--ru-fg-3);
+  --secondary-label: var(--ru-fg-3);
+  --icon-muted: var(--ru-fg-3);
+  --accent: var(--ru-hover);
+  --accent-foreground: var(--ru-fg);
+  --message-surface: var(--ru-message);
+  --message-action: var(--ru-ruby);
+  --message-action-foreground: #fff;
+  --message-action-hover: var(--ru-ruby-deep);
+  --border: var(--ru-line);
+  --input: var(--ru-input);
+  --ring: var(--ru-accent-fg);
+  --error: var(--ru-error);
+  --error-foreground: var(--ru-error-fg);
+  --success: var(--ru-success);
+  --success-foreground: var(--ru-success-fg);
+  --warning: var(--ru-warning);
+  --warning-foreground: var(--ru-warning-fg);
+  --info: var(--ru-info);
+  --info-foreground: var(--ru-info-fg);
+  --update: var(--ru-ruby);
+  --update-foreground: var(--ru-accent-fg);
+
+  --sidebar: var(--ru-field);
+  --sidebar-foreground: var(--ru-fg);
+  --sidebar-muted-foreground: var(--ru-fg-2);
+  --sidebar-control-surface: var(--ru-hover);
+  --sidebar-row-hover: var(--ru-hover);
+  --sidebar-row-active: var(--ru-row-active);
+  --sidebar-row-selected: var(--ru-row-selected);
+  --sidebar-border: var(--ru-line);
+  --sidebar-stage-fade: var(--ru-field);
+}
+
+/* The stock sidebar re-declares its own palette; point it back at the shared one. */
+html [data-app-sidebar],
+html.dark [data-app-sidebar] {
+  --background: var(--ru-field);
+  --foreground: var(--ru-fg);
+  --card: var(--ru-field);
+  --card-foreground: var(--ru-fg);
+  --accent: var(--ru-hover);
+  --accent-foreground: var(--ru-fg);
+  --muted: var(--ru-hover);
+  --muted-foreground: var(--ru-fg-2);
+  --border: var(--ru-line);
+  --input: var(--ru-input);
+  --sidebar: var(--ru-field);
+  --sidebar-foreground: var(--ru-fg);
+  --sidebar-muted-foreground: var(--ru-fg-2);
+  --sidebar-control-surface: var(--ru-hover);
+  --sidebar-row-hover: var(--ru-hover);
+  --sidebar-row-active: var(--ru-row-active);
+  --sidebar-row-selected: var(--ru-row-selected);
+  --sidebar-border: var(--ru-line);
+  --sidebar-stage-fade: var(--ru-field);
+  --secondary-label: var(--ru-fg-3);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ru-accent-fg) 28%, transparent);
+  color: var(--ru-fg);
+}
+
+[data-slot="button"][data-variant="default"],
+[data-ruby-primary]:not(:disabled) {
+  --cap-top: color-mix(in oklab, var(--ru-ruby), white 36%);
+  --cap-bottom: color-mix(in oklab, var(--ru-ruby), black 22%);
+  border-color: transparent;
+  background: linear-gradient(var(--cap-top), var(--ru-ruby) 55%, var(--cap-bottom));
+  color: white;
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 60%),
+    inset 0 -2px 2px rgb(0 0 0 / 30%),
+    0 2px 2px rgb(var(--ru-ink) / 22%),
+    0 8px 14px rgb(var(--ru-ink) / 26%);
+
+  &:hover:not(:disabled) {
+    --cap-top: color-mix(in oklab, var(--ru-ruby), white 46%);
+    --cap-bottom: color-mix(in oklab, var(--ru-ruby), black 16%);
+  }
+}
+
+/* Hover sinks half a pixel and press goes down a pixel; nothing lifts. */
+[data-slot="button"]:not(:disabled):hover {
+  translate: 0 0.5px;
+}
+[data-slot="button"]:not(:disabled):active {
+  translate: 0 1px;
+  scale: 1;
+}
+
+/* The opaque Ruby card already paints the edge. T3's glass layers have wider corners. */
+[data-slot="composer-shell"]:has([data-chat-composer-main-surface])::before,
+[data-slot="composer-host"]:has([data-chat-composer-main-surface])::before,
+[data-slot="composer-host"]:has([data-chat-composer-main-surface])::after {
+  content: none;
+}
+
+[data-slot="composer-host"]:has([data-chat-composer-main-surface]) {
+  box-shadow: none;
+}
+
+[data-chat-composer-main-surface] {
+  border-radius: var(--ru-r-card);
+  background: var(--ru-raised);
+  box-shadow: var(--ru-raised-shadow);
+}
+[data-chat-composer-main-surface]::after {
+  border-color: transparent;
+}
+[data-chat-composer-surface] {
+  border-radius: calc(var(--ru-r-card) - 1px);
+}
+
+[data-chat-composer-main-surface]:has(> [data-chat-composer-single-line="true"]) {
+  --ru-r-card: var(--control-radius);
+}
+
+/* One row at rest: attach, prompt, model, send. useSingleLineComposer decides when. */
+[data-chat-composer-surface][data-chat-composer-single-line="true"] {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: 0.5rem;
+
+  & > [data-chat-composer-body] {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.625rem 0.5rem;
+  }
+  & .composer-tiptap {
+    min-height: 1lh;
+  }
+  & > [data-chat-composer-footer] {
+    display: contents;
+  }
+  & > [data-chat-composer-footer] > :first-child {
+    order: 0;
+    margin: 0;
+  }
+  & [data-chat-composer-actions="right"] {
+    order: 2;
+    flex: 0 0 auto;
+  }
+  & [data-chat-composer-footer-controls] {
+    flex: 0 0 auto;
+  }
+}
+
+/* Floats: menus, popovers, dialogs. */
+[data-slot="popover-popup"],
+[data-slot="menu-popup"],
+[data-slot="select-popup"],
+[data-slot="combobox-popup"],
+[data-slot="dialog-popup"] {
+  border-radius: var(--ru-r-float);
+  border-color: transparent;
+  background-color: var(--ru-float);
+  box-shadow: var(--ru-float-shadow);
+}
+
+@media (min-width: 48rem) {
+  [data-thread-toolbar] {
+    --expand: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding-left: calc(
+      var(--workspace-titlebar-content-left) - var(--sidebar-content-inset) - 0.375rem
+    );
+    transition:
+      padding-left var(--expand),
+      gap var(--expand);
+    -webkit-app-region: no-drag;
+  }
+
+  [data-thread-search] {
+    height: 1.875rem;
+    gap: 0.375rem;
+    border-radius: 0.75rem;
+    background: var(--ru-field);
+    box-shadow:
+      inset 0 1px 3px rgb(0 0 0 / 18%),
+      0 1px rgb(255 255 255 / 6%);
+    cursor: text;
+
+    &:focus-within {
+      outline: 1px solid color-mix(in srgb, var(--ru-accent-fg) 55%, transparent);
+    }
+  }
+
+  [data-thread-actions] {
+    interpolate-size: allow-keywords;
+    width: max-content;
+    transition:
+      width var(--expand),
+      opacity 120ms ease;
+  }
+
+  [data-thread-toolbar]:has(
+    [data-thread-search]:focus-within,
+    [data-thread-search] [aria-haspopup="menu"][aria-expanded="true"]
+  ) {
+    padding-left: env(titlebar-area-x, 0px);
+    gap: 0;
+
+    [data-thread-actions] {
+      width: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  body:has(
+      [data-thread-search]:focus-within,
+      [data-thread-search] [aria-haspopup="menu"][aria-expanded="true"]
+    )
+    [data-sidebar-control] {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-thread-toolbar],
+    [data-thread-actions] {
+      transition: none;
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  [data-slot="sidebar-wrapper"]:has([data-chat-header]) {
+    --chat-frame: var(--ru-field);
+
+    & [data-app-sidebar] {
+      --surface-grain: none;
+      --background: var(--chat-frame);
+      --card: var(--chat-frame);
+      --sidebar: var(--chat-frame);
+      --sidebar-stage-fade: var(--chat-frame);
+      border-right-width: 0;
+    }
+
+    & [data-chat-column]:has(> [data-chat-header]),
+    & [data-chat-header] {
+      background-color: var(--chat-frame);
+    }
+
+    & [data-chat-header] + div {
+      margin: 0 6px 6px;
+      overflow: clip;
+      border-radius: 12px;
+      background-color: var(--background);
+    }
+
+    /* The split thread is a second panel in the same frame, its header level with the main one. */
+    & [data-split-pane],
+    & [data-split-handle] {
+      background-color: var(--chat-frame);
+    }
+
+    & [data-split-pane] > :first-child {
+      height: var(--workspace-topbar-height);
+      border-bottom-width: 0;
+    }
+
+    & [data-split-pane-body] {
+      margin: 0 6px 6px 0;
+      overflow: clip;
+      border-radius: 12px;
+      background-color: var(--background);
+    }
+
+    /* Sits over the main panel's right margin, so the two panels keep the frame's 6px gap. */
+    & [data-split-handle] {
+      position: relative;
+      margin-inline-start: -6px;
+      background-image: linear-gradient(var(--border), var(--border));
+      background-size: 1px 0;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: background-size 120ms;
+    }
+
+    & [data-split-handle]:hover,
+    & [data-split-handle]:active {
+      background-size: 1px 40px;
+    }
+  }
+
+  html.dark [data-slot="sidebar-wrapper"]:has([data-chat-header]) {
+    --chat-frame: var(--ru-raised);
+  }
+}
+
+html:root .chat-markdown :is(.chat-markdown-codeblock, :not(pre) > code) {
+  background: var(--ru-field);
+  border-color: transparent;
+  background-clip: padding-box;
+  box-shadow: var(--ru-field-shadow);
+}
+
+html:root .chat-markdown .chat-markdown-codeblock pre {
+  background: transparent;
+}
+
+.chat-markdown .chat-markdown-table-container {
+  & > :has(> [data-slot="scroll-area-viewport"]) {
+    height: auto;
+    background: var(--ru-field);
+    border-radius: var(--ru-r-float);
+    box-shadow: var(--ru-field-shadow);
+  }
+
+  & table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  & :is(th, td):first-child {
+    padding-inline-start: 1rem;
+  }
+
+  & :is(th, td):last-child {
+    padding-inline-end: 1rem;
+  }
+
+  & thead th {
+    color: var(--ru-fg);
+    border-color: var(--ru-input);
+  }
+
+  & tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  & tbody tr:is(:hover, :focus-within) {
+    background: var(--ru-hover);
+  }
+}
+
+/* Extend the lower tray behind the prompt without changing its measured height. */
+[data-slot="composer-shell"]:has(> [data-composer-info]) {
+  & [data-chat-composer-main-surface] {
+    --ru-r-card: 20px;
+  }
+
+  & [data-chat-composer-footer] {
+    justify-content: flex-end;
+  }
+
+  & [data-chat-composer-actions="right"] {
+    flex: 0 0 auto;
+  }
+
+  & [data-chat-composer-single-line="true"] > [data-chat-composer-footer] > :first-child {
+    order: 2;
+    margin-inline-end: 0.375rem;
+  }
+
+  & [data-chat-composer-single-line="true"] > [data-chat-composer-body] {
+    padding-inline-start: 0.75rem;
+  }
+}
+
+[data-composer-info] {
+  --diff-addition-foreground: var(--ru-success-fg);
+  --diff-deletion-foreground: var(--ru-error-fg);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem 0.375rem;
+  color: var(--ru-fg-2);
+  font-size: 0.75rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1.25rem 0 0;
+    background: color-mix(in srgb, var(--ru-ground), var(--ru-raised) 50%);
+    border-radius: 0 0 var(--ru-r-card) var(--ru-r-card);
+    pointer-events: none;
+  }
+
+  & > :first-child {
+    min-width: 0;
+    max-width: 49%;
+  }
+
+  & [data-slot="composer-context-strip"] {
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  & [data-chat-composer-footer-controls] button {
+    font-size: inherit;
+  }
+}
+
+[data-environment-art] {
+  position: absolute;
+  inset-inline: var(--chat-lane-inset-start, 0px) var(--chat-lane-inset-end, 0px);
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ru-fg-2);
+  opacity: 0.58;
+
+  & canvas {
+    width: clamp(0px, (100% - var(--chat-content-max-width)) / 2, 400px);
+    height: auto;
+    min-width: 0;
+    mask-image: linear-gradient(to right, black 65%, transparent);
+  }
+
+  & canvas:last-child {
+    mask-image: linear-gradient(to left, black 65%, transparent);
+  }
+}
+
+[data-environment-art]:has(canvas:only-child) {
+  height: min(32%, 18rem);
+
+  & canvas:only-child {
+    width: 100%;
+    height: 100%;
+    mask-image: none;
+  }
+}

@@ -101,6 +101,8 @@ export interface BranchToolbarHandle {
 }
 
 interface BranchToolbarProps {
+  /** The title bar shows the machine, so the strip leaves it out. */
+  environmentInHeader?: boolean;
   layout?: "composer" | "panel";
   panelSection?: "all" | "workspace" | "branch";
   forceNewWorktree?: boolean;
@@ -684,6 +686,7 @@ function useLabelsOverflow(): readonly [
 }
 
 export const BranchToolbar = memo(function BranchToolbar({
+  environmentInHeader = false,
   layout = "composer",
   panelSection = "all",
   forceNewWorktree = false,
@@ -840,6 +843,18 @@ export const BranchToolbar = memo(function BranchToolbar({
     );
   }
 
+  const environmentSelector =
+    !environmentInHeader && showEnvironmentIndicator && availableEnvironments ? (
+      <BranchToolbarEnvironmentSelector
+        autoEnvironmentLabel={autoEnvironmentLabel}
+        onAutoEnvironment={onAutoEnvironment}
+        envLocked={envLocked}
+        environmentId={environmentId}
+        availableEnvironments={availableEnvironments}
+        {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
+        {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
+      />
+    ) : null;
   return (
     <ComposerSurface.ContextStrip
       ref={attachStrip}
@@ -851,14 +866,14 @@ export const BranchToolbar = memo(function BranchToolbar({
           <RunContextSelector
             forceNewWorktree={forceNewWorktree}
             offersWorkspaceModes={showGitControls}
-            autoEnvironmentLabel={autoEnvironmentLabel}
+            autoEnvironmentLabel={environmentInHeader ? undefined : autoEnvironmentLabel}
             onAutoEnvironment={onAutoEnvironment}
             envLocked={envLocked}
             envModeLocked={envModeLocked}
             environmentId={environmentId}
             availableEnvironments={availableEnvironments}
-            showEnvironmentPicker={showEnvironmentPicker}
-            showEnvironmentIndicator={showEnvironmentIndicator}
+            showEnvironmentPicker={!environmentInHeader && showEnvironmentPicker}
+            showEnvironmentIndicator={!environmentInHeader && showEnvironmentIndicator}
             onEnvironmentChange={onEnvironmentChange}
             effectiveEnvMode={effectiveEnvMode}
             activeWorktreePath={activeWorktreePath}
@@ -866,12 +881,12 @@ export const BranchToolbar = memo(function BranchToolbar({
             previousWorktreeLabel={previousWorktreeLabel}
             previousWorktreeBranch={previousWorktreeSeed?.branch ?? null}
             onUsePreviousWorktree={onUsePreviousWorktree}
-            addTargets={addTargets}
+            addTargets={environmentInHeader ? [] : addTargets}
             onAddToMachine={onAddToMachine}
           />
         </div>
       ) : null}
-      {showGitControls || showEnvironmentIndicator ? (
+      {showGitControls || environmentSelector ? (
         <div
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
@@ -879,17 +894,9 @@ export const BranchToolbar = memo(function BranchToolbar({
             "flex-1",
           )}
         >
-          {showEnvironmentIndicator && availableEnvironments && (
+          {environmentSelector && (
             <>
-              <BranchToolbarEnvironmentSelector
-                autoEnvironmentLabel={autoEnvironmentLabel}
-                onAutoEnvironment={onAutoEnvironment}
-                envLocked={envLocked}
-                environmentId={environmentId}
-                availableEnvironments={availableEnvironments}
-                {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
-                {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
-              />
+              {environmentSelector}
               {showGitControls ? (
                 <Separator
                   orientation="vertical"

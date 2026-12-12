@@ -11,6 +11,7 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
+import { isHyprlandCaptureSession } from "../snapShot/linuxCaptureSession.ts";
 
 import {
   type DatabaseMigrationProgress,
@@ -342,6 +343,9 @@ function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
 ): WindowTitleBarOptions {
+  if (platform === "linux" && isHyprlandCaptureSession()) {
+    return { titleBarStyle: "hidden", titleBarOverlay: false };
+  }
   if (platform === "darwin") {
     return {
       titleBarStyle: "hiddenInset",

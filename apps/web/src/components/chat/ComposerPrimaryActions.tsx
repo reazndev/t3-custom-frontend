@@ -152,6 +152,7 @@ function ComposerJoinedActions(props: {
     <span data-composer-joined-actions="true" className="relative flex shrink-0">
       {notice}
       <span
+        data-ruby-primary=""
         className={cn(
           "relative isolate flex items-center overflow-hidden rounded-full shadow-xs",
           props.fill.art
@@ -514,6 +515,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const sendSharesPill = Boolean(speechAction);
   const sendButton = (
     <button
+      data-ruby-primary={sendSharesPill ? undefined : ""}
       type={showResume ? "button" : "submit"}
       className={
         sendSharesPill

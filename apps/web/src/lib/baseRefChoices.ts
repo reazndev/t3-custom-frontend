@@ -60,3 +60,15 @@ export function filterBaseRefChoices(
       (choice.remote !== null && refSearchMatches(choice.remote.name, normalizedQuery)),
   );
 }
+
+export const MAIN_BRANCH = "main";
+
+export function resolveMainRef(refs: readonly VcsRef[]): string | null {
+  if (refs.some((ref) => !ref.isRemote && ref.name === MAIN_BRANCH)) return MAIN_BRANCH;
+  const candidates = refs.filter((ref) => ref.isRemote && remoteBranchName(ref) === MAIN_BRANCH);
+  return (
+    candidates.find((ref) => ref.remoteName === "origin")?.name ??
+    candidates.find((ref) => ref.isDefault)?.name ??
+    (candidates.length === 1 ? candidates[0]!.name : null)
+  );
+}

@@ -5,7 +5,7 @@ import {
 } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 
-import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
+import { isLocalMachineTarget } from "../connection/desktopLocal";
 import { useClientSettings } from "../hooks/useSettings";
 import { getProjectOrderKey } from "@t3tools/client-runtime/state/project-grouping";
 import { useProjects, useVisibleThreadShells } from "../state/entities";
@@ -26,7 +26,7 @@ export function useEnvironmentLookups() {
   const projectEnvironmentLocationById = new Map(
     environments.map((environment) => {
       const isPrimary = environment.entry.target._tag === "PrimaryConnectionTarget";
-      const isLocal = isPrimary || isDesktopLocalConnectionTarget(environment.entry.target);
+      const isLocal = isLocalMachineTarget(environment.entry.target);
       return [
         environment.environmentId,
         {
