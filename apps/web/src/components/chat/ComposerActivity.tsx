@@ -47,7 +47,7 @@ export function ComposerChanges({
       type="button"
       variant="ghost-muted"
       size="xs"
-      className="relative shrink-0 px-1 text-xs"
+      className="relative shrink-0"
       title={gt`vs ${{ ref: baseRef }}`}
       onClick={() => {
         const panel = useDiffPanelStore.getState();
@@ -56,7 +56,13 @@ export function ComposerChanges({
         onOpen();
       }}
     >
-      <DiffStatLabel layout="inline" additions={totals.insertions} deletions={totals.deletions} />
+      {/* The row's own font keeps the counts on its baseline; tabular digits keep them steady. */}
+      <DiffStatLabel
+        layout="inline"
+        className="*:font-sans"
+        additions={totals.insertions}
+        deletions={totals.deletions}
+      />
     </Button>
   );
 }
@@ -72,7 +78,7 @@ export function ComposerSubagents({ count, onOpen }: { count: number; onOpen: ()
       type="button"
       variant="ghost-muted"
       size="xs"
-      className="relative shrink-0 gap-1 px-1 text-xs"
+      className="relative shrink-0"
       onClick={onOpen}
       aria-label={label}
       title={label}

@@ -13,8 +13,11 @@ import { useRightPanelStore } from "../rightPanelStore";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
   closeSplitPane,
+  isSplitPaneShortcut,
   openSplitPane,
+  recordMainThread,
   resizeSplitPane,
+  toggleSplitPane,
   useSplitPaneStore,
 } from "../splitPaneStore";
 import { useQuietThreadShell } from "../state/entities";
@@ -134,6 +137,23 @@ export function SplitPaneLayout(props: {
   const fraction = useSplitPaneStore((state) => state.fraction);
   const wide = useMediaQuery("md");
   const rowRef = useRef<HTMLDivElement>(null);
+  const mainKey = props.mainRef === null ? null : scopedThreadKey(props.mainRef);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- remembers the thread routed before this one, which the shortcut opens beside it
+  useEffect(() => {
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the key stands for the ref, which is a new object on each render
+    recordMainThread(props.mainRef);
+  }, [mainKey]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the split shortcut while a thread view is in front
+  useEffect(() => {
+    if (props.background) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || !isSplitPaneShortcut(event)) return;
+      event.preventDefault();
+      toggleSplitPane();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [props.background]);
   const shown =
     splitRef !== null &&
     wide &&
@@ -162,7 +182,9 @@ export function SplitPaneLayout(props: {
 
   return (
     <div ref={rowRef} data-split-row className="flex min-h-0 flex-1">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{props.children}</div>
+      {/* The main chat pins its titlebar controls to the window's corner. Layout containment makes
+          this column their box, so they stay over the main chat instead of the split one. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col [contain:layout]">{props.children}</div>
       <div
         role="separator"
         aria-orientation="vertical"

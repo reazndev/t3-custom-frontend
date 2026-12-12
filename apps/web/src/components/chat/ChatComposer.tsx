@@ -1326,10 +1326,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
   const isComposerSingleLine =
     useSingleLineComposer({
-      needsRoom:
-        hasMultilinePrompt ||
-        pendingUserInputs.length > 0 ||
-        composerImages.length + composerFiles.length > 0,
+      // Images and videos wait in the tray above the card; only file chips sit inside it.
+      needsRoom: hasMultilinePrompt || pendingUserInputs.length > 0 || composerFiles.length > 0,
       draftEmpty: prompt.length === 0,
     }) && !isMobileViewport;
   // A pending question stays expanded: its card moves into the banner dock,
@@ -4570,6 +4568,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         />
       ) : null}
       <div className="relative">
+        {/* ruby: images and videos wait behind the card's top edge, so they never grow it. */}
+        {composerAttachmentMediaRow ? (
+          <div data-composer-attachment-tray>{composerAttachmentMediaRow}</div>
+        ) : null}
         <div
           data-chat-composer-main-surface="true"
           className={composerMainSurfaceClassName(composerProviderState.composerFrameClassName)}
@@ -4742,8 +4744,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onRemove={onRemoveEditingQueuedAttachment}
                   />
                 )}
-
-              {composerAttachmentMediaRow}
 
               {composerAttachmentFileList}
 

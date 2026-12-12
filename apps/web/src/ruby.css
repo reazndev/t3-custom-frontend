@@ -265,16 +265,53 @@ html.dark [data-app-sidebar] {
   }
 }
 
-/* Floats: menus, popovers, dialogs. */
+/*
+ * Floats: menus, popovers, dialogs. Style the element that carries T3's glass, not the slot next
+ * to it: the combobox paints glass on the popup's parent and the select on its list's wrapper,
+ * so styling the slot leaves a second rectangle with the stock 10px corners behind the card.
+ * Stock inner layers (::before rings, footers, scroll fades) follow the float's corners.
+ */
 [data-slot="popover-popup"],
 [data-slot="menu-popup"],
-[data-slot="select-popup"],
-[data-slot="combobox-popup"],
-[data-slot="dialog-popup"] {
+[data-slot="autocomplete-popup"],
+:has(> [data-slot="combobox-popup"]),
+[data-slot="select-popup"] > :has(> [data-slot="select-list"]),
+/* The media viewer shows the image alone over the backdrop, with no card behind it. */
+[data-slot="dialog-popup"]:not([data-variant="media"]),
+[data-slot="alert-dialog-popup"] {
   border-radius: var(--ru-r-float);
   border-color: transparent;
   background-color: var(--ru-float);
   box-shadow: var(--ru-float-shadow);
+
+  &::before {
+    border-radius: inherit;
+  }
+}
+
+[data-slot="select-popup"] {
+  border-radius: var(--ru-r-float);
+}
+[data-slot="select-scroll-up-arrow"]::before {
+  border-radius: calc(var(--ru-r-float) - 1px) calc(var(--ru-r-float) - 1px) 0 0;
+}
+[data-slot="select-scroll-down-arrow"]::before {
+  border-radius: 0 0 calc(var(--ru-r-float) - 1px) calc(var(--ru-r-float) - 1px);
+}
+
+/* The palette keeps its glass. Its list panel is transparent, so only the footer's fill needs matching corners. */
+[data-slot="command-dialog-popup"] {
+  border-radius: var(--ru-r-float);
+
+  & [data-slot="command-footer"] {
+    border-radius: 0 0 calc(var(--ru-r-float) - 1px) calc(var(--ru-r-float) - 1px);
+  }
+}
+
+@media (min-width: 40rem) {
+  :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
+    border-radius: 0 0 calc(var(--ru-r-float) - 1px) calc(var(--ru-r-float) - 1px);
+  }
 }
 
 @media (min-width: 48rem) {
@@ -521,27 +558,186 @@ html:root .chat-markdown .chat-markdown-codeblock pre {
   user-select: none;
   display: flex;
   justify-content: space-between;
-  color: var(--ru-fg-2);
+  align-items: flex-end;
   opacity: 0.58;
 
-  & canvas {
+  & [data-environment-art-panel] {
+    --art-fade: linear-gradient(to right, black 65%, transparent);
     width: clamp(0px, (100% - var(--chat-content-max-width)) / 2, 400px);
-    height: auto;
     min-width: 0;
-    mask-image: linear-gradient(to right, black 65%, transparent);
+    background-color: var(--ru-fg-2);
+    mask-image: var(--art-mask, linear-gradient(transparent, transparent)), var(--art-fade);
+    mask-size: 100% 100%;
+    mask-composite: intersect;
   }
 
-  & canvas:last-child {
-    mask-image: linear-gradient(to left, black 65%, transparent);
+  & [data-environment-art-panel]:last-child {
+    --art-fade: linear-gradient(to left, black 65%, transparent);
   }
 }
 
-[data-environment-art]:has(canvas:only-child) {
-  height: min(32%, 18rem);
+[data-environment-art][data-panorama] {
+  height: min(40%, 22rem);
 
-  & canvas:only-child {
+  & [data-environment-art-panel] {
+    --art-fade: linear-gradient(black, black);
     width: 100%;
     height: 100%;
-    mask-image: none;
+    aspect-ratio: auto !important;
   }
+}
+
+/* Composer attachments sit tucked behind the card's top edge, showing a strip of each tile. Hover
+   or focus lifts the row out, and the tile under the pointer grows the most, like a dock. */
+[data-composer-attachment-tray] {
+  --tray-peek: 3.25rem;
+  interpolate-size: allow-keywords;
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateY(calc(100% - var(--tray-peek)));
+  /* Tiles taller than the card would hang out under it. Cut them halfway down the one-row card,
+     where its pill shape spans the full width, so the card hides every edge of the cut. */
+  clip-path: inset(-100vh -100vw calc(100% - var(--tray-peek) - 1.5rem) -100vw);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    clip-path 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+  & > div {
+    margin: 0;
+    padding-bottom: 0;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: max-content;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  & > div > * {
+    pointer-events: auto;
+    transform-origin: bottom center;
+    border-color: transparent;
+    border-radius: 0.75rem;
+    box-shadow: var(--ru-float-shadow, 0 4px 14px rgb(0 0 0 / 0.3));
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+      width 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  /* Half again T3's tiles: 64px squares and 208×112 screenshot frames. */
+  & > div > :not([data-snap-shot]) {
+    width: 6rem;
+    height: 6rem;
+  }
+  & > div > [data-snap-shot] {
+    width: 19.5rem;
+    height: 10.5rem;
+  }
+
+  /* T3's close button is a 24px pill; on a tile it reads better as a circle. */
+  & [data-variant="media-close"] {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+  }
+
+  /* Tucked, a tile's controls would show as clipped dots along the strip. */
+  & :is([data-variant="media-close"], [data-variant="overlay"]) {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+
+  &:is(:hover, :focus-within) {
+    transform: translateY(-8px);
+    clip-path: inset(-100vh -100vw 0 -100vw);
+
+    & :is([data-variant="media-close"], [data-variant="overlay"]) {
+      opacity: 1;
+    }
+
+    /* Lifted, an image tile takes the image's own shape at the tile's height. Screenshots keep
+       their frame, which already fits them. */
+    & [data-chat-composer-expanded-image]:not([data-snap-shot]) {
+      width: auto;
+      max-width: 14rem;
+
+      & :is(button:not([data-slot="button"]), button:not([data-slot="button"]) > span) {
+        width: auto;
+      }
+
+      & img {
+        width: auto;
+        max-width: 14rem;
+      }
+    }
+
+    & > div > :hover {
+      transform: scale(2.2);
+      z-index: 1;
+    }
+
+    /* Screenshot frames start three times wider, so they grow less. */
+    & > div > [data-snap-shot]:hover {
+      transform: scale(1.6);
+    }
+
+    /* The close button keeps its size while its tile zooms. */
+    & > div > :hover [data-variant="media-close"] {
+      transform: scale(calc(1 / 2.2));
+      transform-origin: top right;
+    }
+    & > div > [data-snap-shot]:hover [data-variant="media-close"] {
+      transform: scale(calc(1 / 1.6));
+    }
+
+    & > div > :has(+ :hover),
+    & > div > :hover + * {
+      transform: scale(1.15);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-composer-attachment-tray],
+  [data-composer-attachment-tray] > div > * {
+    transition: none;
+  }
+}
+
+/*
+ * Unsent drafts above the thread list: a two-line card sunk into the sidebar like the search
+ * field, since it is still input rather than a thread. Stock T3 tints it amber, sizes it for every
+ * line the layout could show and rules it off with a divider.
+ */
+[data-sidebar-row^="draft:"] {
+  border-radius: 0.75rem;
+  background-color: var(--ru-field);
+  box-shadow: var(--ru-field-shadow);
+
+  &:is(:hover, [aria-current]) {
+    background-image: linear-gradient(var(--ru-hover), var(--ru-hover));
+  }
+
+  & > div {
+    height: auto;
+    min-height: 3.75rem;
+  }
+
+  & > div > div > svg:first-child {
+    color: var(--ru-accent-fg);
+  }
+}
+
+[data-testid="sidebar-draft-divider"] {
+  background-color: transparent;
+}
+
+/* Thread details: a float like the menus. */
+[data-thread-details-card] {
+  border-color: transparent;
+  border-radius: var(--ru-r-float);
+  background: var(--ru-float);
+  box-shadow: var(--ru-float-shadow);
 }

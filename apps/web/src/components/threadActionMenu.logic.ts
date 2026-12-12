@@ -3,6 +3,7 @@ import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled"
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
+import { SPLIT_PANE_SHORTCUT_LABEL } from "../splitPaneStore";
 
 export type ThreadActionMenuId =
   | "find"
@@ -500,6 +501,7 @@ export function buildSidebarThreadMenuItems(
               label: state.isInSplit
                 ? resolve(msg("Close split view"))
                 : resolve(msg("Open in split view")),
+              ...(state.isInSplit ? { detail: SPLIT_PANE_SHORTCUT_LABEL } : {}),
             },
           ]),
       ...(state.canPopout
