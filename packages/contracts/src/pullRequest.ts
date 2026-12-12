@@ -823,6 +823,8 @@ export const PullRequestChangeBreakdown = Schema.NullOr(
     docs: PullRequestLineCount.pipe(
       Schema.withDecodingDefault(Effect.succeed({ additions: 0, deletions: 0 })),
     ),
+    /** Each file's counts, so a client can list the files behind a kind. Older servers send none. */
+    files: Schema.optional(Schema.Array(PullRequestOmittedFileStat)),
   }),
 );
 export type PullRequestChangeBreakdown = typeof PullRequestChangeBreakdown.Type;

@@ -42,6 +42,7 @@ import {
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
+import { hasPageSidebar, PageSidebarSlotContext } from "./PageSidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -442,6 +443,8 @@ export function AppSidebarLayout({
     panelAnimationsActive,
   );
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
+  const pageSidebarShown = hasPageSidebar(renderedPathname);
+  const [pageSidebarSlot, setPageSidebarSlot] = useState<HTMLElement | null>(null);
   const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // A clamped drag may not change width, so viewport changes need a separate subscription.
@@ -490,7 +493,13 @@ export function AppSidebarLayout({
               data-app-sidebar=""
               {...sidebarArea}
               role="navigation"
-              aria-label={gt`Threads`}
+              aria-label={
+                !pageSidebarShown
+                  ? gt`Threads`
+                  : renderedPathname.startsWith("/issues")
+                    ? gt`Issues`
+                    : gt`Pull requests`
+              }
               resizable={{
                 collapseOnResize: true,
                 maxWidth: sidebarMaximumWidth,
@@ -503,12 +512,19 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              <ThreadSidebar routeReveal={sidebarRouteReveal} />
+              {/* Hidden rather than unmounted, so the thread list keeps its place while a page shows its own. */}
+              <div className={pageSidebarShown ? "hidden" : "contents"}>
+                <ThreadSidebar routeReveal={sidebarRouteReveal} />
+              </div>
+              <div
+                ref={setPageSidebarSlot}
+                className={pageSidebarShown ? "flex min-h-0 flex-1 flex-col" : "hidden"}
+              />
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>
         ) : null}
-        {children}
+        <PageSidebarSlotContext value={pageSidebarSlot}>{children}</PageSidebarSlotContext>
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}

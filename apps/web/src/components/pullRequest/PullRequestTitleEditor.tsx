@@ -15,6 +15,8 @@ import { toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestDetailTitleRow } from "./PullRequestDetailLayout";
 import { PullRequestEditButton } from "./PullRequestEditButton";
+import { PullRequestTitleText } from "./PullRequestTitleText";
+import { cn } from "~/lib/utils";
 import { readableFailure } from "./pullRequestDetail.logic";
 import { canEditPullRequestChangeRequest } from "@t3tools/client-runtime/pull-request-editing";
 
@@ -27,12 +29,15 @@ export function PullRequestTitleEditor({
   pullRequestKey,
   detail,
   canWriteSourceControl,
+  large = false,
 }: {
   environmentId: EnvironmentId;
   reference: PullRequestRef;
   pullRequestKey: string;
   detail: PullRequestDetail;
   canWriteSourceControl: boolean;
+  /** The page's heading, which wraps instead of truncating. */
+  large?: boolean;
 }) {
   const update = useAtomCommand(pullRequestEnvironment.update, { reportFailure: false });
   const [titleScope, setTitleScope] = useState<{
@@ -79,10 +84,13 @@ export function PullRequestTitleEditor({
         <SharedTooltipTrigger
           render={
             <h1
-              className="min-w-0 flex-1 truncate text-base font-semibold leading-snug"
+              className={cn(
+                "min-w-0 flex-1 font-semibold",
+                large ? "text-2xl leading-tight" : "truncate text-base leading-snug",
+              )}
               dir={textDirection(detail.title)}
             >
-              {detail.title}
+              {large ? <PullRequestTitleText title={detail.title} /> : detail.title}
             </h1>
           }
           label={detail.title}

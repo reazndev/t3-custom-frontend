@@ -55,8 +55,11 @@ export function SavedViewsMenu<Preferences extends Stored, Stored, Encoded>({
   kind,
   preferences,
   onApply,
+  compact = false,
 }: {
   kind: SavedViewsKind<Preferences, Stored, Encoded>;
+  /** An icon trigger, for a page sidebar; the tooltip names the applied view. */
+  compact?: boolean | undefined;
   preferences: Preferences;
   onApply: (preferences: Preferences) => void;
 }) {
@@ -149,19 +152,28 @@ export function SavedViewsMenu<Preferences extends Stored, Stored, Encoded>({
       <Menu>
         <SharedTooltipTrigger
           render={
-            <MenuTrigger render={<Button variant="outline" />} aria-label={savedViewsLabel} />
+            <MenuTrigger
+              render={
+                compact ? <Button variant="ghost" size="icon-sm" /> : <Button variant="outline" />
+              }
+              aria-label={savedViewsLabel}
+            />
           }
           label={selectedView?.name ?? savedViewsLabel}
         >
           <BookmarkIcon aria-hidden className="size-4" />
-          <span
-            className="max-w-40 truncate"
-            dir={selectedView ? textDirection(selectedView.name) : undefined}
-          >
-            {selectedView?.name ?? gt({ context: "saved filter views menu" })`Views`}
-          </span>
-          {modified ? <span aria-label={gt`Modified view`}>*</span> : null}
-          <ChevronDownIcon aria-hidden className="size-3 shrink-0" />
+          {compact ? null : (
+            <>
+              <span
+                className="max-w-40 truncate"
+                dir={selectedView ? textDirection(selectedView.name) : undefined}
+              >
+                {selectedView?.name ?? gt({ context: "saved filter views menu" })`Views`}
+              </span>
+              {modified ? <span aria-label={gt`Modified view`}>*</span> : null}
+              <ChevronDownIcon aria-hidden className="size-3 shrink-0" />
+            </>
+          )}
         </SharedTooltipTrigger>
         <MenuPopup align="start">
           {views.map((view) => (

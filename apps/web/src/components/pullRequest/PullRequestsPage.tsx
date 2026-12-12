@@ -6,10 +6,6 @@ import {
   pullRequestMenuFilters,
 } from "@t3tools/client-runtime/pull-request-query";
 import { Spinner } from "~/components/ui/spinner";
-import type { PullRequestSpeedActionResult } from "~/components/pullRequest/PullRequestSpeedActions";
-import { usePullRequestCloseBatch } from "~/components/pullRequest/usePullRequestActions";
-import { SidebarPointerSensor } from "~/components/Sidebar.pointer";
-import { resolveSidebarSweepKeys } from "~/components/Sidebar.logic";
 import { sortProjectsByGroupOrder } from "@t3tools/client-runtime/state/project-grouping";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import type {
@@ -20,15 +16,21 @@ import type {
   PullRequestListCursors,
   PullRequestListInput,
   PullRequestListResult,
-  PullRequestListState,
   PullRequestSummary,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
+import { LayersIcon, Plug2Icon } from "lucide-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 
-import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 import {
   collectPullRequestListFacets,
@@ -39,8 +41,6 @@ import {
   pullRequestListAnsweredEmpty,
   rankPullRequestMatches,
   pullRequestStatsRefreshBatches,
-  pullRequestStatsRequestBatches,
-  retainVisiblePullRequestStatsBatches,
   type EnvironmentPullRequestEntry,
   type MergedPullRequestList,
   type PullRequestDiffStats,
@@ -61,8 +61,6 @@ import {
   type PullRequestListPreferencePatch,
   writePullRequestListPreferences,
 } from "./pullRequestListPreferences";
-import { SavedViewsMenu } from "../SavedViewsMenu";
-import { PULL_REQUEST_SAVED_VIEWS, pullRequestSavedViewPatch } from "./pullRequestSavedViews";
 import { environmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PullRequestDetailPanel } from "./PullRequestDetailPanel";
 import {
@@ -72,15 +70,25 @@ import {
   pullRequestProjectKey,
   type PullRequestFilterOption,
 } from "./PullRequestListFilters";
-import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
+import { INVOLVEMENT_TABS, resolveFilterOptions, STATE_TABS } from "./pullRequestListOptions";
 import {
-  INVOLVEMENT_TABS,
-  resolveFilterOptions,
-  SORT_OPTIONS,
-  STATE_TABS,
-} from "./pullRequestListOptions";
-import { PullRequestsColumn } from "./PullRequestsColumn";
-import { PullRequestListGroups } from "./PullRequestListGroups";
+  isSelectedPullRequest,
+  PullRequestAttentionCard,
+  type PullRequestRowTarget,
+  PullRequestSidebarList,
+  PullRequestStackLayers,
+} from "./PullRequestSidebarList";
+import { groupPullRequestsByStatus } from "./pullRequestStacks.logic";
+import { PullRequestProperty } from "./PullRequestPropertiesRail";
+import { PULL_REQUEST_SAVED_VIEWS, pullRequestSavedViewPatch } from "./pullRequestSavedViews";
+import { SavedViewsMenu } from "../SavedViewsMenu";
+import { pullRequestsNeedingAttention } from "./pullRequestAttention.logic";
+import { useNowMinute } from "~/hooks/useNowMinute";
+import { PageSidebar } from "../PageSidebar";
+import { ProjectScopePicker } from "../ProjectScopePicker";
+import { RefreshIcon } from "../ui/refresh-icon";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import { DetailPageEmpty } from "../DetailPage";
 import { pullRequestPanelReference } from "./usePullRequestDetail";
 import { usePullRequestIntentPrefetch } from "./usePullRequestIntentPrefetch";
 import {
@@ -92,23 +100,18 @@ import {
 import { pullRequestGroups, pullRequestListEntryId } from "./pullRequestListGroups.logic";
 import { PullRequestListEmptyState } from "./PullRequestListEmptyState";
 import { PullRequestListGhost } from "./PullRequestGhosts";
-import { type PullRequestRowTarget } from "./PullRequestRow";
 import { PullRequestsUnavailableState } from "./PullRequestsUnavailableState";
-import { RightPanelTabs, type RightPanelTabsHandle } from "../RightPanelTabs";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
-import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
-import { registerCommands } from "~/shortcuts/dispatcher";
+import { resolveShortcutCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
-import { PanelLayoutControls, RightPanelMaximizeControl } from "../chat/PanelLayoutControls";
 import { Button } from "../ui/button";
-import { SidebarInset, useMobileSidebarSheetMounted } from "../ui/sidebar";
+import { SidebarGroup, SidebarInset, useCloseMobileSidebar } from "../ui/sidebar";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
 import { copyActiveReference } from "~/lib/copyThreadReference";
-import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import {
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanelSurface,
@@ -129,7 +132,6 @@ import {
   type EnvironmentQueryTarget,
 } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 import {
@@ -162,10 +164,6 @@ const MAX_PAGE_SIZE = 500;
 const EMPTY_VIEWERS: PullRequestListResult["viewers"] = {};
 const EMPTY_PARTITIONS: PullRequestPartitionsSnapshot = { authored: [], reviewing: [] };
 const NO_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> = [];
-const EMPTY_PREVIEW_SESSIONS = {};
-const EMPTY_PREVIEW_DESKTOP_STATE = {};
-const EMPTY_TERMINAL_LABELS = new Map<string, string>();
-const EMPTY_PENDING_SURFACES = new Set<string>();
 const heldRowReaders = new WeakMap<
   EnvironmentPullRequestEntry,
   Map<string, ReturnType<typeof heldPullRequestListEntriesAtom<EnvironmentPullRequestEntry>>>
@@ -200,8 +198,8 @@ export function PullRequestsPage() {
   const resolve = useMessages();
   const search = useSearch({ from: "/_chat/pull-requests" });
   const sort = search.sort ?? "ready";
-  const statsPolicy: PullRequestStatsPolicy =
-    sort === "ready" || sort === "largest" || sort === "smallest" ? "eager" : "visible";
+  // The sidebar rows show no sizes and regroup by status, so stats load only where a row asks.
+  const statsPolicy: PullRequestStatsPolicy = "visible";
   const navigate = useNavigate({ from: "/pull-requests" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const [hostReads, setHostReads] = useState<ReadonlyMap<EnvironmentId, PullRequestHostRead>>(
@@ -218,6 +216,7 @@ export function PullRequestsPage() {
     scopedProjectId,
     scopedProject,
     scopedProjects,
+    pickerProjects,
     selectedProject,
     queryEnvironmentIds,
     environmentQueries,
@@ -241,22 +240,7 @@ export function PullRequestsPage() {
   const selectedPullRequestSurface =
     selectedRightPanelSurface?.kind === "pull-request" ? selectedRightPanelSurface : null;
   const activePullRequestSurface = rightPanelState.isOpen ? selectedPullRequestSurface : null;
-  const { active: panelAnimationsActive, durationMs: panelAnimationDurationMs } =
-    usePanelAnimationSettings();
-  const rightPanelPresenceValue = {
-    activeSurface: selectedPullRequestSurface,
-    surfaces: rightPanelState.surfaces,
-  };
-  const rightPanelPresence = usePanelPresence(
-    rightPanelState.isOpen && selectedPullRequestSurface !== null,
-    rightPanelPresenceValue,
-    panelAnimationsActive,
-    rightPanelRef?.threadId ?? null,
-    panelAnimationDurationMs,
-  );
-  const rightPanelPresent = rightPanelPresence.present;
-  const renderedPullRequestSurface = rightPanelPresence.value?.activeSurface ?? null;
-  const renderedRightPanelSurfaces = rightPanelPresence.value?.surfaces ?? [];
+  const renderedPullRequestSurface = activePullRequestSurface;
   const panelEnvironmentId =
     (renderedPullRequestSurface?.environmentId as EnvironmentId | undefined) ??
     selectedProject?.environmentId ??
@@ -534,18 +518,6 @@ export function PullRequestsPage() {
     });
   };
   const detailOverrideTokens = useRef(new Map<string, number | null>());
-  const onSpeedAction = useStableCallback(
-    ({ entry, action, reply }: PullRequestSpeedActionResult) => {
-      // Some hosts accept a merge before it completes. Without a reply, let the next read say so.
-      if (reply !== undefined || action !== "merge") overrideEntry(entry, action, reply);
-    },
-  );
-  const onBatchClosed = useStableCallback(
-    (entry: EnvironmentPullRequestEntry, reply: PullRequestSummary | undefined) => {
-      onSpeedAction({ entry, action: "close", reply });
-    },
-  );
-  const { close: closeBatch, closingKeys } = usePullRequestCloseBatch(onBatchClosed);
   const [snapshotEnvironmentKey, setSnapshotEnvironmentKey] = useState("");
   if (environmentKey.length > 0 && snapshotEnvironmentKey !== environmentKey) {
     setSnapshotEnvironmentKey(environmentKey);
@@ -799,14 +771,7 @@ export function PullRequestsPage() {
   );
   const shownHeldAuthored = usePendingListEntries(overlayInput, heldPartitions?.authored);
   const shownHeldReviewing = usePendingListEntries(overlayInput, heldPartitions?.reviewing);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const {
-    entries,
-    listedPullRequestTabStatuses,
-    groups,
-    entriesByStatsKey,
-    heldPullRequestsBySurface,
-  } = pullRequestGroups({
+  const { entries, groups, entriesByStatsKey, heldPullRequestsBySurface } = pullRequestGroups({
     known: shownEntries,
     // The baseline was read without typed qualifiers, and rows cannot be checked for `checks:`.
     baseline:
@@ -864,121 +829,6 @@ export function PullRequestsPage() {
     input,
   }));
   const statsQuery = usePullRequestListStats(statsTargets);
-  const statsObserver = useRef<IntersectionObserver | null>(null);
-  const statsRows = useRef(new Set<HTMLDivElement>());
-  // Called from a row's ref cleanup, which keeps the render it attached in; this reads the latest.
-  const releaseStatsRow = useStableCallback((key: string | undefined) => {
-    const visible = visibleStatsKeys.current;
-    if (
-      statsPolicy !== "visible" ||
-      key === undefined ||
-      !visible.values.delete(key) ||
-      statsQuery.isPending
-    ) {
-      return;
-    }
-    setStatsTargetState((current) => {
-      if (current.key !== visible.key) return current;
-      const batches = retainVisiblePullRequestStatsBatches(current.batches, visible.values);
-      return batches.length === current.batches.length ? current : { key: current.key, batches };
-    });
-  });
-  // Every row takes this as its ref, so a new identity would detach and reattach them all.
-  const registerStatsRow = useStableCallback((node: HTMLDivElement | null) => {
-    if (node === null || typeof IntersectionObserver === "undefined") return;
-    statsRows.current.add(node);
-    statsObserver.current?.observe(node);
-    return () => {
-      statsRows.current.delete(node);
-      statsObserver.current?.unobserve(node);
-      releaseStatsRow(node.dataset.pullRequestStatsKey);
-    };
-  });
-  // Arriving stats must not re-run the effects that ask for them.
-  const readStatsProgress = useEffectEvent(() => ({
-    statsByRow,
-    pending: statsQuery.isPending,
-  }));
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queues eager stats batches for the rows, reading known stats and visible keys held outside render
-  useEffect(() => {
-    if (statsPolicy !== "eager") return;
-    const { statsByRow: known } = readStatsProgress();
-    const candidateKeys = visibleStatsKeys.current.values;
-    setStatsTargetState((current) => {
-      const batches = current.key === filterKey ? current.batches : [];
-      const added = pullRequestStatsRequestBatches({
-        entriesByKey: entriesByStatsKey,
-        candidateKeys,
-        policy: statsPolicy,
-        activeBatches: batches,
-        statsByRow: known,
-      });
-      if (added.length === 0 && current.key === filterKey) return current;
-      return { key: filterKey, batches: [...batches, ...added] };
-    });
-  }, [filterKey, entriesByStatsKey, statsPolicy]);
-  // The observer outlives the rows it watches, so it reads the rows held at the time it fires.
-  const readStatsRows = useEffectEvent(() => entriesByStatsKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- IntersectionObserver on rows requests stats for rows that scroll into view
-  useEffect(() => {
-    if (statsPolicy !== "visible" || typeof IntersectionObserver === "undefined") return;
-    visibleStatsKeys.current = { key: filterKey, values: new Set() };
-    const observer = new IntersectionObserver(
-      (observed) => {
-        const visible = visibleStatsKeys.current;
-        if (visible.key !== filterKey) return;
-        let changed = false;
-        const entered = new Set<string>();
-        const entriesByKey = readStatsRows();
-        for (const item of observed) {
-          const key = (item.target as HTMLElement).dataset.pullRequestStatsKey;
-          if (key === undefined) continue;
-          const wasVisible = visible.values.has(key);
-          if (item.isIntersecting && entriesByKey.has(key)) {
-            visible.values.add(key);
-            if (!wasVisible) entered.add(key);
-          } else {
-            visible.values.delete(key);
-          }
-          if (wasVisible !== visible.values.has(key)) changed = true;
-        }
-        if (!changed) return;
-        const progress = readStatsProgress();
-        setStatsTargetState((current) => {
-          const batches = current.key === filterKey ? current.batches : [];
-          const retained = progress.pending
-            ? batches
-            : retainVisiblePullRequestStatsBatches(batches, visible.values);
-          const added = pullRequestStatsRequestBatches({
-            entriesByKey,
-            candidateKeys: entered,
-            policy: statsPolicy,
-            activeBatches: batches,
-            statsByRow: progress.statsByRow,
-          });
-          if (added.length === 0 && retained.length === batches.length) return current;
-          return { key: filterKey, batches: [...retained, ...added] };
-        });
-      },
-      { root: scrollRef.current, rootMargin: "480px" },
-    );
-    statsObserver.current = observer;
-    for (const row of statsRows.current) observer.observe(row);
-    return () => {
-      observer.disconnect();
-      if (statsObserver.current === observer) statsObserver.current = null;
-    };
-  }, [filterKey, statsPolicy]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- prunes stats batches to the observer's visible rows once a stats request settles
-  useEffect(() => {
-    if (statsPolicy !== "visible" || statsQuery.isPending) return;
-    const visible = visibleStatsKeys.current;
-    setStatsTargetState((current) => {
-      if (current.key !== filterKey || visible.key !== filterKey) return current;
-      const batches = retainVisiblePullRequestStatsBatches(current.batches, visible.values);
-      return batches.length === current.batches.length ? current : { key: current.key, batches };
-    });
-  }, [filterKey, statsPolicy, statsQuery.isPending]);
   const [mergedStats, setMergedStats] = useState<typeof statsQuery.stats>(null);
   if (statsQuery.stats !== null && statsQuery.stats !== mergedStats) {
     const stats = statsQuery.stats;
@@ -1029,146 +879,26 @@ export function PullRequestsPage() {
     refreshListAndStats(requestedStatsScope);
     setDetailRefreshToken((token) => token + 1);
   };
-  const {
-    hostEntries,
-    displayGroups,
-    shownCount,
-    hostActionsOf,
-    closeSweepRows,
-    listedPullRequestsBySurface,
-  } = usePullRequestDisplayGroups({
-    answered,
-    allHostsAnswered:
-      !sentCursors && !activeQuery.isPending && !activeQuery.error && activeQuery.data !== null,
-    host: search.host,
-    hostScopeKey: `${environmentKey}:${scopedProject ? pullRequestProjectKey(scopedProject) : (scopedProjectId ?? "")}`,
-    expectedHosts,
-    groups,
-    statsByRow,
-    overrides,
-    state: search.state,
-    localFilters,
-    hasLocalFilters,
-    viewers,
-    sort,
-    text: typedParsed.text,
-    involvement: search.involvement,
-  });
-  const showProvider = hostEntries.length > 1;
-  const [closeSweepKeys, setCloseSweepKeys] = useState<ReadonlySet<string>>(() => new Set());
-  const closeSensorRef = useRef<SidebarPointerSensor | null>(null);
-  // A sweep spans many renders; each step reads the rows on screen at that moment.
-  const readCloseSweep = useStableCallback(() => ({
-    displayGroups,
-    closeSweepRows,
-    closingKeys,
-    closeBatch,
-    hostActionsOf,
-  }));
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the pointer close-sweep sensor when the list changes or on unmount
-  useEffect(
-    () => () => closeSensorRef.current?.cancel(),
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The pointer sensor lives outside React; a new list under a sweep in progress must end it.
-    [filterKey, search.q, sort],
-  );
-  const startCloseSweep = useStableCallback(
-    (entry: EnvironmentPullRequestEntry, event: PointerEvent) => {
-      closeSensorRef.current?.cancel();
-      const originKey = pullRequestEntryKey(entry);
-      const group = readCloseSweep().displayGroups.find((candidate) =>
-        candidate.entries.some((row) => pullRequestEntryKey(row) === originKey),
-      );
-      if (!group || readCloseSweep().closingKeys.has(originKey)) return;
-      const orderedKeys = readCloseSweep().displayGroups.flatMap((candidate) =>
-        candidate.entries.map(pullRequestEntryKey),
-      );
-      const canClose = (key: string) => {
-        const row = readCloseSweep().closeSweepRows.get(key);
-        return (
-          row?.groupKey === group.key &&
-          row.entry.state === "open" &&
-          readCloseSweep().hostActionsOf(row.entry).has("close") &&
-          !readCloseSweep().closingKeys.has(key) &&
-          !scrollRef.current?.querySelector(
-            `[data-pull-request-key="${CSS.escape(key)}"] [data-pull-request-action-pending="true"]`,
-          )
-        );
-      };
-      let sweptKeys: string[] = [];
-      let targetKey: string | null = null;
-      const sweepTo = (key: string) => {
-        if (key === targetKey) return;
-        targetKey = key;
-        sweptKeys = resolveSidebarSweepKeys(orderedKeys, originKey, key, canClose);
-        setCloseSweepKeys(new Set(sweptKeys));
-      };
-      // Only while a sweep runs: Escape ends it, ahead of any other scope that would also take it.
-      const releaseEscape = registerCommands(
-        {},
-        {
-          capture: true,
-          onKeyDown: (keyEvent) => {
-            if (keyEvent.key !== "Escape") return false;
-            keyEvent.preventDefault();
-            sensor.cancel();
-          },
-        },
-      );
-      const sensor = new SidebarPointerSensor({
-        active: originKey,
-        event,
-        options: {
-          distance: 6,
-          onAttach: () => {},
-          onFinish: () => {
-            releaseEscape();
-            if (closeSensorRef.current === sensor) closeSensorRef.current = null;
-            setCloseSweepKeys(new Set());
-          },
-        },
-        onPending: () => {},
-        onStart: () => sweepTo(originKey),
-        onMove: ({ y }) => {
-          const viewport = scrollRef.current;
-          if (!viewport) return;
-          const bounds = viewport.getBoundingClientRect();
-          const visibleY = Math.min(Math.max(y, bounds.top), bounds.bottom - 1);
-          let key: string | null = null;
-          for (const row of viewport.querySelectorAll<HTMLElement>("[data-pull-request-key]")) {
-            if (key !== null && row.getBoundingClientRect().top > visibleY) break;
-            key = row.dataset.pullRequestKey ?? null;
-          }
-          if (key !== null) sweepTo(key);
-        },
-        onEnd: () => {
-          const batch = sweptKeys.filter(canClose).flatMap((key) => {
-            const row = readCloseSweep().closeSweepRows.get(key);
-            return row ? [row.entry] : [];
-          });
-          void readCloseSweep().closeBatch(batch);
-        },
-        onCancel: () => {},
-        onAbort: () => {},
-      });
-      closeSensorRef.current = sensor;
-    },
-  );
+  const { hostEntries, displayGroups, shownCount, listedPullRequestsBySurface } =
+    usePullRequestDisplayGroups({
+      answered,
+      allHostsAnswered:
+        !sentCursors && !activeQuery.isPending && !activeQuery.error && activeQuery.data !== null,
+      host: search.host,
+      hostScopeKey: `${environmentKey}:${scopedProject ? pullRequestProjectKey(scopedProject) : (scopedProjectId ?? "")}`,
+      expectedHosts,
+      groups,
+      statsByRow,
+      overrides,
+      state: search.state,
+      localFilters,
+      hasLocalFilters,
+      viewers,
+      sort,
+      text: typedParsed.text,
+      involvement: search.involvement,
+    });
   const rightPanelAvailable = selectedPullRequestSurface !== null;
-  const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
-  const [maximized, setMaximized] = useState(false);
-  const rightPanelMaximized = rightPanelState.isOpen && maximized;
-  if (!rightPanelState.isOpen && maximized) setMaximized(false);
-  const toggleRightPanelMaximized = () => {
-    if (rightPanelState.isOpen) {
-      setMaximized((value) => !value);
-      return;
-    }
-    // A closed panel opens straight into maximized.
-    if (!rightPanelAvailable) return;
-    toggleRightPanel();
-    setMaximized(true);
-  };
-  const onGuideShown = () => setMaximized(true);
   // updateSearch leaves selectedUrl out, so a reload does not reveal the link again.
   const consumeLinkedUrl = useEffectEvent(() => updateSearch({}));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the URL-linked pull request in the right panel store
@@ -1181,7 +911,7 @@ export function PullRequestsPage() {
   const selected =
     rightPanelState.isOpen && activePullRequestSurface !== null
       ? {
-          environmentId: activePullRequestSurface.environmentId,
+          environmentId: panelEnvironmentId ?? undefined,
           repository: activePullRequestSurface.repository,
           number: activePullRequestSurface.number,
           projectId: activePullRequestSurface.projectId as ProjectId,
@@ -1236,8 +966,10 @@ export function PullRequestsPage() {
   const prefetchEntry = usePullRequestIntentPrefetch((entry) =>
     listedPullRequestsBySurface.has(pullRequestListEntryId(entry)),
   );
+  const closeMobileSidebar = useCloseMobileSidebar();
   const selectEntry = (entry: PullRequestRowTarget) => {
     if (rightPanelRef === null) return;
+    closeMobileSidebar();
     useRightPanelStore.getState().openPullRequest(rightPanelRef, entry);
     updateSearch({
       repository: entry.repository,
@@ -1258,43 +990,6 @@ export function PullRequestsPage() {
       onSubmit={submitQuery}
     />
   );
-  const panelToggleControls = (
-    <PanelLayoutControls
-      showTerminalControl={false}
-      showThreadPanelControl={false}
-      terminalAvailable={false}
-      terminalOpen={false}
-      terminalShortcutLabel={null}
-      threadPanelOpen={false}
-      threadPanelPresentation="inline"
-      threadPanelShortcutLabel={null}
-      onToggleThreadPanel={() => undefined}
-      rightPanelAvailable={rightPanelAvailable}
-      rightPanelOpen={rightPanelState.isOpen}
-      rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
-      rightPanelUnavailableLabel={gt`Select a pull request first`}
-      onToggleTerminal={() => undefined}
-      onToggleRightPanel={toggleRightPanel}
-    />
-  );
-  const openPanelControls = (
-    <div
-      className={cn(
-        "absolute top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
-        mobileSidebarSheetMounted && "hidden",
-      )}
-      data-workspace-titlebar-controls
-    >
-      {rightPanelState.isOpen ? (
-        <RightPanelMaximizeControl
-          maximized={rightPanelMaximized}
-          onToggle={toggleRightPanelMaximized}
-          shortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggleMaximized")}
-        />
-      ) : null}
-      {panelToggleControls}
-    </div>
-  );
   const listError = listQuery.error
     ? `${environmentLabels.get(listQuery.error.environmentId) || gt`Environment`}: ${listQuery.error.message}`
     : null;
@@ -1302,6 +997,17 @@ export function PullRequestsPage() {
     shownCount === 0 &&
     typedQuery.length === 0 &&
     (!querySettled || (showingCarried && listQuery.isPending));
+  const nowMinute = useNowMinute();
+  const statusGroups = groupPullRequestsByStatus(
+    uniqueBy(
+      displayGroups.flatMap((group) => group.entries),
+      pullRequestEntryKey,
+    ),
+  );
+  const selectedStack = statusGroups
+    .flatMap((group) => group.items)
+    .flatMap((item) => (item.kind === "stack" ? [item.layers] : []))
+    .find((layers) => layers.some((layer) => isSelectedPullRequest(layer, selected)));
   const listBody = (
     <>
       {!capabilityKnown ? (
@@ -1341,20 +1047,11 @@ export function PullRequestsPage() {
           onLoadMore={loadMore}
         />
       ) : (
-        <PullRequestListGroups
-          groups={displayGroups}
-          environmentLabels={capableEnvironments.length > 1 ? environmentLabels : null}
-          query={typedParsed.text}
+        <PullRequestSidebarList
+          groups={statusGroups}
           selected={selected}
-          showProvider={showProvider}
-          statsRef={registerStatsRow}
           onSelect={selectEntry}
           onIntent={prefetchEntry}
-          hostActionsOf={hostActionsOf}
-          onActed={onSpeedAction}
-          closingKeys={closingKeys}
-          sweepingKeys={closeSweepKeys}
-          onCloseSweepStart={startCloseSweep}
         />
       )}
 
@@ -1413,19 +1110,9 @@ export function PullRequestsPage() {
       Icon: environmentMachineIcon(resolveEnvironmentMachineKind(environment.serverConfig)),
     })),
   ];
-  const sortMenu = (
-    <PullRequestCompactFilterMenu
-      label={gt`Sort pull requests`}
-      triggerIcon={<ArrowDownUpIcon aria-hidden className="size-4" />}
-      triggerLabel={gt({ context: "verb, sort a list" })`Sort`}
-      outlined
-      value={sort}
-      options={resolveFilterOptions(SORT_OPTIONS, resolve)}
-      onChange={(next) => updateListScope({ sort: next })}
-    />
-  );
   const filtersMenu = (
     <PullRequestFiltersMenuInSidebarOrder
+      compact
       onOpenChange={setFiltersOpen}
       state={search.state}
       stateOptions={resolveFilterOptions(STATE_TABS, resolve)}
@@ -1467,67 +1154,6 @@ export function PullRequestsPage() {
       }
     />
   );
-  const columnProps = {
-    refreshing,
-    onRefresh: () => void refreshFromHost(),
-    searchValue: search.q ?? "",
-    involvement: search.involvement,
-    state: search.state,
-    host: search.host,
-    hostMenuOptions,
-    onInvolvement: (involvement: PullRequestInvolvement) => updateListScope({ involvement }),
-    onState: (state: PullRequestListState) => updateListScope({ state }),
-    onHost: (host: string | undefined) => updateListScope({ host }),
-    searchInput,
-    sortMenu,
-    filtersMenu,
-    savedViewsMenu: (
-      <SavedViewsMenu
-        kind={PULL_REQUEST_SAVED_VIEWS}
-        preferences={search}
-        onApply={(preferences) => updateListScope(pullRequestSavedViewPatch(preferences))}
-      />
-    ),
-    rightPanelControl: !pullRequestsSupported ? null : (
-      <span
-        aria-hidden
-        className={cn(
-          "shrink-0",
-          rightPanelState.isOpen ? "-ml-3 w-0" : "w-7 sm:w-5",
-          panelAnimationsActive && "transition-[width,margin] ease-out",
-        )}
-        style={
-          panelAnimationsActive
-            ? { transitionDuration: `${panelAnimationDurationMs}ms` }
-            : undefined
-        }
-      />
-    ),
-    titlebarControls:
-      // While the panel is closed the strip lives inside the header: a no-drag
-      // descendant beats the header's desktop drag-region, where a floating
-      // sibling loses (app-region hit-testing ignores z-index).
-      pullRequestsSupported ? (
-        rightPanelPresent ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-full w-7 [-webkit-app-region:no-drag]"
-          />
-        ) : (
-          openPanelControls
-        )
-      ) : null,
-    rightPanelOpen: rightPanelState.isOpen,
-    maximizedAway: rightPanelMaximized,
-    listBody,
-    scrollRef,
-  };
-
-  const activateSurface = (surface: PullRequestSurface) => {
-    if (rightPanelRef === null) return;
-    useRightPanelStore.getState().activateSurface(rightPanelRef, surface.id);
-    selectSurfaceInUrl(surface);
-  };
   const closeSurfaces = (surfaces: readonly RightPanelSurface[]) => {
     if (rightPanelRef === null) return;
     useRightPanelStore.getState().closeSurfaces(
@@ -1540,25 +1166,6 @@ export function PullRequestsPage() {
     );
     selectSurfaceInUrl(next?.kind === "pull-request" ? next : null);
   };
-  const closeOtherSurfaces = (surface: PullRequestSurface) => {
-    if (rightPanelRef === null) return;
-    useRightPanelStore.getState().closeOtherSurfaces(rightPanelRef, surface.id);
-    selectSurfaceInUrl(surface);
-  };
-  const closeSurfacesToRight = (surface: PullRequestSurface) => {
-    if (rightPanelRef === null) return;
-    useRightPanelStore.getState().closeSurfacesToRight(rightPanelRef, surface.id);
-    const next = selectActiveRightPanelSurface(
-      useRightPanelStore.getState().byThreadKey,
-      rightPanelRef,
-    );
-    selectSurfaceInUrl(next?.kind === "pull-request" ? next : null);
-  };
-  const closeAllSurfaces = () => {
-    if (rightPanelRef === null) return;
-    useRightPanelStore.getState().closeAllSurfaces(rightPanelRef);
-    selectSurfaceInUrl(null);
-  };
 
   const copyPullRequestFromShortcut = useEffectEvent((event: KeyboardEvent) => {
     const target = readActiveCopyTarget();
@@ -1567,25 +1174,17 @@ export function PullRequestsPage() {
     event.stopPropagation();
     if (!event.repeat) void copyActiveReference(target, { notifySuccess: true });
   });
-  const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
   const closeActiveSurfaceFromShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (activePullRequestSurface === null) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat && !rightPanelTabsRef.current?.closeSelectedTabs())
-      closeSurfaces([activePullRequestSurface]);
+    if (!event.repeat) closeSurfaces([activePullRequestSurface]);
   });
   const toggleRightPanelFromShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (!rightPanelAvailable) return;
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) toggleRightPanel();
-  });
-  const toggleRightPanelMaximizedFromShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!rightPanelState.isOpen && !rightPanelAvailable) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) toggleRightPanelMaximized();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- document keydown listener for the right panel and copy-reference shortcuts
   useEffect(() => {
@@ -1600,7 +1199,6 @@ export function PullRequestsPage() {
         return;
       if (command === "rightPanel.close") closeActiveSurfaceFromShortcut(event);
       if (command === "rightPanel.toggle") toggleRightPanelFromShortcut(event);
-      if (command === "rightPanel.toggleMaximized") toggleRightPanelMaximizedFromShortcut(event);
       if (command === "thread.copyReference") copyPullRequestFromShortcut(event);
     };
     document.addEventListener("keydown", onKeyDown);
@@ -1609,140 +1207,167 @@ export function PullRequestsPage() {
 
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <div className="relative flex min-h-0 flex-1">
-        {pullRequestsSupported && rightPanelPresent ? openPanelControls : null}
-        <PullRequestsColumn {...columnProps} />
-
-        {rightPanelPresent && renderedPullRequestSurface && panelEnvironmentId !== null ? (
-          <RightPanelTabs
-            ref={rightPanelTabsRef}
-            mode="inline"
-            open={rightPanelState.isOpen}
-            maximized={rightPanelMaximized}
-            keybindings={keybindings}
-            getShortcutContext={getShortcutContext}
-            widthStorageKey="t3code:pull-request-panel-width"
-            defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
-            surfaces={renderedRightPanelSurfaces}
-            environmentId={panelEnvironmentId}
-            activeSurfaceId={renderedPullRequestSurface.id}
-            pendingSurfaceIds={EMPTY_PENDING_SURFACES}
-            previewSessions={EMPTY_PREVIEW_SESSIONS}
-            desktopByTabId={EMPTY_PREVIEW_DESKTOP_STATE}
-            terminalLabelsById={EMPTY_TERMINAL_LABELS}
-            onActivate={(surface) => {
-              if (surface.kind === "pull-request") activateSurface(surface);
-            }}
-            onCloseSurface={(surface) => closeSurfaces([surface])}
-            onCloseSelectedSurfaces={closeSurfaces}
-            onCloseOtherSurfaces={(surface) => {
-              if (surface.kind === "pull-request") closeOtherSurfaces(surface);
-            }}
-            onCloseSurfacesToRight={(surface) => {
-              if (surface.kind === "pull-request") closeSurfacesToRight(surface);
-            }}
-            onCloseAllSurfaces={closeAllSurfaces}
-            onMoveSurfaces={(surfaceIds, targetId) => {
-              if (rightPanelRef !== null)
-                useRightPanelStore.getState().moveSurfaces(rightPanelRef, surfaceIds, targetId);
-            }}
-            onCopyFilePath={() => undefined}
-            onAddBrowser={() => undefined}
-            onAddBrowserInProfile={() => undefined}
-            onAddTerminal={() => undefined}
-            onAddDiff={() => undefined}
-            onAddFiles={() => undefined}
-            onAddPullRequest={() => undefined}
-            onAddPullRequests={() => undefined}
-            onAddDevice={() => undefined}
-            browserAvailable={false}
-            terminalAvailable={false}
-            diffAvailable={false}
-            filesAvailable={false}
-            pullRequestAvailable={false}
-            pullRequestsAvailable={false}
-            deviceAvailable={false}
-            pullRequestStatusSeeds={listedPullRequestTabStatuses}
-          >
-            <PullRequestDetailPanel
-              getShortcutContext={getShortcutContext}
-              shortcutsEnabled={activePullRequestSurface?.id === renderedPullRequestSurface.id}
-              key={renderedPullRequestSurface.id}
-              revealUrl={renderedPullRequestSurface.revealUrl}
-              onRevealSettled={(revealUrl) => {
-                if (rightPanelRef === null) return;
-                useRightPanelStore
-                  .getState()
-                  .settlePullRequestReveal(rightPanelRef, renderedPullRequestSurface.id, revealUrl);
-              }}
-              environmentId={panelEnvironmentId}
-              onGuideShown={onGuideShown}
-              onSelectPullRequest={(reference) => {
-                if (rightPanelRef === null) return;
-                useRightPanelStore.getState().openPullRequest(rightPanelRef, {
-                  projectId: reference.projectId,
-                  repository: reference.repository,
-                  number: reference.number,
-                  ...(reference.host ? { host: reference.host } : {}),
-                  environmentId: panelEnvironmentId,
-                });
-                updateSearch({
-                  repository: reference.repository,
-                  number: reference.number,
-                  selectedHost: reference.host,
-                  selectedProjectId: reference.projectId,
-                  selectedEnvironmentId: panelEnvironmentId,
-                });
-              }}
-              reference={pullRequestPanelReference({
-                ...renderedPullRequestSurface,
-                projectId: renderedPullRequestSurface.projectId as ProjectId,
-              })}
-              listEntry={
-                listedPullRequestsBySurface.get(
-                  pullRequestListEntryId(renderedPullRequestSurface),
-                ) ?? null
+      <PageSidebar
+        header={
+          <>
+            <ProjectScopePicker
+              label={gt`Pull request project`}
+              projects={pickerProjects}
+              value={scopedProject ?? null}
+              onChange={(project) =>
+                updateListScope({ projectId: project?.id, environmentId: project?.environmentId })
               }
-              refreshToken={detailRefreshToken}
-              tabOnPage
-              onActed={(action, phase = "done", reply) => {
-                // From every row held, not the ones on screen: a pull request closed from an open
-                // list has left the screen, and reopening it has to find it anyway.
-                const acted = heldPullRequestsBySurface.get(
-                  pullRequestListEntryId(renderedPullRequestSurface),
-                );
-                if (reply !== undefined) {
-                  if (acted !== undefined) {
-                    if (action !== undefined) overrideEntry(acted, action, reply);
-                    detailOverrideTokens.current.delete(pullRequestEntryKey(acted));
-                  }
-                  return;
-                }
-                const stateOnly =
-                  action !== undefined &&
-                  acted !== undefined &&
-                  pullRequestOverrideAfterAction(acted, action, new Date(), 0) !== null;
-                if (stateOnly) {
-                  const key = pullRequestEntryKey(acted);
-                  if (phase === "sent" && action !== "merge") {
-                    detailOverrideTokens.current.set(key, overrideEntry(acted, action));
-                  }
-                  if (phase === "failed" && action !== "merge") {
-                    revertOverride(key, detailOverrideTokens.current.get(key) ?? null);
-                  }
-                  if (phase !== "sent") detailOverrideTokens.current.delete(key);
-                  if (phase === "done" && action === "merge") {
-                    overrideEntry(acted, action);
-                    refreshListAndStats(undefined, panelEnvironmentId);
-                  }
-                  return;
-                }
-                if (phase === "done") refreshListAndStats(undefined, panelEnvironmentId);
-              }}
             />
-          </RightPanelTabs>
-        ) : null}
-      </div>
+            <span className="min-w-0 flex-1" />
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={gt`Refresh pull requests`}
+              onClick={() => void refreshFromHost()}
+              disabled={refreshing}
+              className="[-webkit-app-region:no-drag]"
+            >
+              <RefreshIcon size="md" refreshing={refreshing} />
+            </Button>
+          </>
+        }
+      >
+        <SidebarGroup>
+          <div className="flex flex-col gap-2">
+            <PullRequestInvolvementTabs
+              value={search.involvement}
+              onChange={(involvement) => updateListScope({ involvement })}
+            />
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">{searchInput}</div>
+              <SavedViewsMenu
+                compact
+                kind={PULL_REQUEST_SAVED_VIEWS}
+                preferences={search}
+                onApply={(preferences) => updateListScope(pullRequestSavedViewPatch(preferences))}
+              />
+              {filtersMenu}
+            </div>
+            {listBody}
+          </div>
+        </SidebarGroup>
+      </PageSidebar>
+      {pullRequestsSupported && activePullRequestSurface !== null && panelEnvironmentId !== null ? (
+        <PullRequestDetailPanel
+          getShortcutContext={getShortcutContext}
+          shortcutsEnabled
+          key={activePullRequestSurface.id}
+          onClose={() => closeSurfaces([activePullRequestSurface])}
+          revealUrl={activePullRequestSurface.revealUrl}
+          onRevealSettled={(revealUrl) => {
+            if (rightPanelRef === null) return;
+            useRightPanelStore
+              .getState()
+              .settlePullRequestReveal(rightPanelRef, activePullRequestSurface.id, revealUrl);
+          }}
+          environmentId={panelEnvironmentId}
+          onSelectPullRequest={(reference) => {
+            if (rightPanelRef === null) return;
+            useRightPanelStore.getState().openPullRequest(rightPanelRef, {
+              projectId: reference.projectId,
+              repository: reference.repository,
+              number: reference.number,
+              ...(reference.host ? { host: reference.host } : {}),
+              environmentId: panelEnvironmentId,
+            });
+            updateSearch({
+              repository: reference.repository,
+              number: reference.number,
+              selectedHost: reference.host,
+              selectedProjectId: reference.projectId,
+              selectedEnvironmentId: panelEnvironmentId,
+            });
+          }}
+          reference={pullRequestPanelReference({
+            ...activePullRequestSurface,
+            projectId: activePullRequestSurface.projectId as ProjectId,
+          })}
+          listEntry={
+            listedPullRequestsBySurface.get(pullRequestListEntryId(activePullRequestSurface)) ??
+            null
+          }
+          refreshToken={detailRefreshToken}
+          tabOnPage
+          layout="page"
+          properties={
+            selectedStack === undefined ? undefined : (
+              <PullRequestProperty label={gt`Stack`}>
+                <PullRequestStackLayers
+                  layers={selectedStack}
+                  selected={selected}
+                  onSelect={selectEntry}
+                />
+              </PullRequestProperty>
+            )
+          }
+          onActed={(action, phase = "done", reply) => {
+            // From every row held, not the ones on screen: a pull request closed from an open
+            // list has left the screen, and reopening it has to find it anyway.
+            const acted = heldPullRequestsBySurface.get(
+              pullRequestListEntryId(activePullRequestSurface),
+            );
+            if (reply !== undefined) {
+              if (acted !== undefined) {
+                if (action !== undefined) overrideEntry(acted, action, reply);
+                detailOverrideTokens.current.delete(pullRequestEntryKey(acted));
+              }
+              return;
+            }
+            const stateOnly =
+              action !== undefined &&
+              acted !== undefined &&
+              pullRequestOverrideAfterAction(acted, action, new Date(), 0) !== null;
+            if (stateOnly) {
+              const key = pullRequestEntryKey(acted);
+              if (phase === "sent" && action !== "merge") {
+                detailOverrideTokens.current.set(key, overrideEntry(acted, action));
+              }
+              if (phase === "failed" && action !== "merge") {
+                revertOverride(key, detailOverrideTokens.current.get(key) ?? null);
+              }
+              if (phase !== "sent") detailOverrideTokens.current.delete(key);
+              if (phase === "done" && action === "merge") {
+                overrideEntry(acted, action);
+                refreshListAndStats(undefined, panelEnvironmentId);
+              }
+              return;
+            }
+            if (phase === "done") refreshListAndStats(undefined, panelEnvironmentId);
+          }}
+        />
+      ) : (
+        <PullRequestsEmptyDetail count={shownCount} loading={firstLoad}>
+          <PullRequestAttentionCard
+            items={pullRequestsNeedingAttention(
+              // A single tab lists its rows as "others"; they are all reviews or all the viewer's.
+              displayGroups.map((group) =>
+                group.key !== "others" || search.involvement === "all"
+                  ? group
+                  : {
+                      ...group,
+                      key:
+                        search.involvement === "reviewing"
+                          ? ("reviewRequested" as const)
+                          : ("authored" as const),
+                    },
+              ),
+              Date.parse(nowMinute),
+            )}
+            projectOf={(entry) =>
+              projects.find(
+                (project) =>
+                  project.id === entry.projectId && project.environmentId === entry.environmentId,
+              )
+            }
+            onSelect={selectEntry}
+          />
+        </PullRequestsEmptyDetail>
+      )}
     </SidebarInset>
   );
 }
@@ -1753,4 +1378,71 @@ function PullRequestFiltersMenuInSidebarOrder(
   const sidebarProjectGroups = useSidebarProjectGroups();
   const projects = sortProjectsByGroupOrder(props.projects, sidebarProjectGroups);
   return <PullRequestFiltersMenu {...props} projects={projects} />;
+}
+
+function uniqueBy<Item>(items: ReadonlyArray<Item>, keyOf: (item: Item) => string) {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function PullRequestInvolvementTabs({
+  value,
+  onChange,
+}: {
+  value: PullRequestInvolvement;
+  onChange: (value: PullRequestInvolvement) => void;
+}) {
+  const resolve = useMessages();
+  return (
+    <ToggleGroup
+      size="segmented"
+      variant="segmented"
+      value={[value]}
+      onValueChange={(next) => {
+        const picked = INVOLVEMENT_TABS.find((tab) => tab.value === next[0]);
+        if (picked) onChange(picked.value);
+      }}
+    >
+      {INVOLVEMENT_TABS.map((tab) => (
+        <Toggle key={tab.value} value={tab.value}>
+          {resolve(tab.label)}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+function PullRequestsEmptyDetail({
+  count,
+  loading,
+  children,
+}: {
+  count: number;
+  loading: boolean;
+  children: ReactNode;
+}) {
+  const gt = useGT();
+  return (
+    <DetailPageEmpty
+      title={
+        loading
+          ? gt`Loading pull requests…`
+          : gt`${plural(
+              { count },
+              {
+                one: part`${{ count }} pull request`,
+                other: part`${{ count }} pull requests`,
+              },
+            )}`
+      }
+      description={<T>Pick one from the list to see its overview and diff.</T>}
+    >
+      {children}
+    </DetailPageEmpty>
+  );
 }

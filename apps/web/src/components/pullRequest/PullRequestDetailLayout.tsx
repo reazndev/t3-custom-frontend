@@ -6,19 +6,7 @@ import { cn } from "~/lib/utils";
 
 import { Badge } from "../ui/badge";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestMetaLine } from "./pullRequestPresentation";
-
-export function PullRequestPrivateMark({ className }: { className?: string }) {
-  const gt = useGT();
-  const label = gt`Private`;
-  return (
-    <SharedTooltipTrigger
-      render={<LockIcon role="img" aria-label={label} className={cn("shrink-0", className)} />}
-      label={label}
-    />
-  );
-}
 
 export function PullRequestPrivateBadge() {
   const gt = useGT();
@@ -48,8 +36,8 @@ export function PullRequestDetailHeaderBody({
   checkout?: ReactNode;
   base: ReactNode;
   head: ReactNode;
-  files: ReactNode;
-  diffStat: ReactNode;
+  files?: ReactNode;
+  diffStat?: ReactNode;
 }) {
   const gt = useGT();
   return (
@@ -74,13 +62,15 @@ export function PullRequestDetailHeaderBody({
           />
           {head}
         </span>
-        <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2">
-          <span className="inline-flex min-w-16 items-baseline justify-end gap-1.5 tabular-nums">
-            <FileDiffIcon aria-hidden className="size-3.5 self-center" />
-            {files}
+        {files === undefined ? null : (
+          <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2">
+            <span className="inline-flex min-w-16 items-baseline justify-end gap-1.5 tabular-nums">
+              <FileDiffIcon aria-hidden className="size-3.5 self-center" />
+              {files}
+            </span>
+            {diffStat}
           </span>
-          {diffStat}
-        </span>
+        )}
       </div>
     </div>
   );

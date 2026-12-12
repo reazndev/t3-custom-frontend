@@ -102,6 +102,14 @@ function useSidebar() {
   return context;
 }
 
+/** Closes the mobile sidebar sheet, where there is one; a no-op outside a SidebarProvider. */
+function useCloseMobileSidebar() {
+  const context = React.use(SidebarMobileContext);
+  return () => {
+    if (context?.isMobile) context.setOpenMobile(false);
+  };
+}
+
 function useSidebarMobile() {
   const context = React.use(SidebarMobileContext);
   if (!context) {
@@ -1037,5 +1045,6 @@ export {
   useMobileSidebarSheetMounted,
   useSidebar,
   useSidebarMobile,
+  useCloseMobileSidebar,
   useSidebarVisibility,
 };

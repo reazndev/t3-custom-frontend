@@ -4,7 +4,7 @@ import { useIntentTarget } from "~/hooks/useIntentTarget";
 import { issueEnvironment } from "~/state/issues";
 import { useEnvironmentQuery } from "~/state/query";
 
-import type { IssueRowTarget } from "./IssueRow";
+import type { IssueRowTarget } from "./IssueSidebarList";
 
 export function issuePanelReference(
   target: Omit<IssueRef, "host"> & { readonly host?: string | undefined },

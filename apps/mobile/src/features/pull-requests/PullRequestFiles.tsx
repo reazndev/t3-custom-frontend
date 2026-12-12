@@ -3,6 +3,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
+import type { ChangedFileKind } from "@t3tools/shared/changedFileKind";
 import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react-native";
 import { memo, useState } from "react";
 import { View } from "react-native";
@@ -42,7 +43,7 @@ const BREAKDOWN_LABELS = {
   mocks: msg({ context: "kind of changed file" })`Mocks`,
   generated: msg({ context: "kind of changed file" })`Generated`,
   docs: msg({ context: "kind of changed file" })`Docs`,
-} satisfies Record<keyof NonNullable<PullRequestChangeBreakdown>, string | Msg>;
+} satisfies Record<ChangedFileKind, string | Msg>;
 
 function useChangedFiles(params: PullRequestDiffParams) {
   const detail = useEnvironmentQuery(composerPullRequests.detail(pullRequestTarget(params)));
