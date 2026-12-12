@@ -23,6 +23,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import {
   resolvePullRequestAuthorFilter,
+  type PipelineRun,
   PositiveInt,
   TrimmedNonEmptyString,
   type PullRequestAction,
@@ -73,6 +74,7 @@ import {
   decodeCommitFilesJson,
   pullRequestChecksFromContexts,
   decodeWorkflowRunsJson,
+  decodePipelineRunsJson,
   decodeUnfinishedWorkflowRunsJson,
   type GitHubPullRequestCore,
   type GitHubPullRequestFileStat,
@@ -771,6 +773,18 @@ export class GitHubPullRequestApi extends Context.Service<
       readonly applied: boolean;
     }) => Effect.Effect<void, GitHubPullRequestApiError>;
 
+    readonly listPipelineRuns: (input: {
+      readonly cwd: string;
+      readonly host: string;
+      readonly repository: string;
+      readonly limit: number;
+    }) => Effect.Effect<ReadonlyArray<PipelineRun>, GitHubPullRequestApiError>;
+    readonly rerunPipelineRun: (input: {
+      readonly host: string;
+      readonly repository: string;
+      readonly runId: string;
+      readonly failedOnly: boolean;
+    }) => Effect.Effect<void, GitHubPullRequestApiError>;
     readonly readCheckLogs: (input: {
       readonly host: string;
       readonly repository: string;
@@ -3042,6 +3056,29 @@ export const make = Effect.gen(function* () {
         ),
         Effect.asVoid,
       );
+    }),
+
+    listPipelineRuns: Effect.fn("GitHubPullRequestApi.listPipelineRuns")(function* (input) {
+      const { owner, name } = parseRepositorySelector(input.repository);
+      // Revalidated, so a page polled while nothing ran comes back as a free 304.
+      return yield* revalidatedRestRead({
+        cwd: input.cwd,
+        host: input.host,
+        operation: "listPipelineRuns",
+        path: `repos/${owner}/${name}/actions/runs?per_page=${input.limit}`,
+        decode: decodePipelineRunsJson,
+      });
+    }),
+
+    rerunPipelineRun: Effect.fn("GitHubPullRequestApi.rerunPipelineRun")(function* (input) {
+      const { owner, name } = parseRepositorySelector(input.repository);
+      const runId = encodeURIComponent(input.runId);
+      yield* api.rest({
+        host: input.host,
+        operation: "rerunPipelineRun",
+        method: "POST",
+        path: `repos/${owner}/${name}/actions/runs/${runId}/${input.failedOnly ? "rerun-failed-jobs" : "rerun"}`,
+      });
     }),
 
     readCheckLogs: Effect.fn("GitHubPullRequestApi.readCheckLogs")(function* (input) {

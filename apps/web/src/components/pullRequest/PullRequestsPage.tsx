@@ -24,6 +24,7 @@ import { LayersIcon, Plug2Icon } from "lucide-react";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 
 import {
+  use,
   useEffect,
   useEffectEvent,
   useRef,
@@ -85,6 +86,9 @@ import { SavedViewsMenu } from "../SavedViewsMenu";
 import { pullRequestsNeedingAttention } from "./pullRequestAttention.logic";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { PageSidebar } from "../PageSidebar";
+import { RepoPullRequestRow, RepoSection, RepoTableFrame } from "../repo/RepoRows";
+import { isKeyForView, SplitPanePageContext } from "../splitPanePage";
+import { pullRequestsSearchFromUrl } from "./pullRequestsSearch.logic";
 import { ProjectScopePicker } from "../ProjectScopePicker";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -107,7 +111,7 @@ import { resolveShortcutCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { Button } from "../ui/button";
-import { SidebarGroup, SidebarInset, useCloseMobileSidebar } from "../ui/sidebar";
+import { SidebarGroup, useCloseMobileSidebar } from "../ui/sidebar";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
@@ -196,11 +200,17 @@ function usePendingListEntries(
 export function PullRequestsPage() {
   const gt = useGT();
   const resolve = useMessages();
-  const search = useSearch({ from: "/_chat/pull-requests" });
+  const splitPane = use(SplitPanePageContext);
+  const routeSearch = useSearch({ from: "/_chat/pull-requests", shouldThrow: false });
+  const search =
+    splitPane === null && routeSearch !== undefined
+      ? routeSearch
+      : pullRequestsSearchFromUrl((splitPane?.search ?? {}) as Record<string, unknown>);
   const sort = search.sort ?? "ready";
   // The sidebar rows show no sizes and regroup by status, so stats load only where a row asks.
   const statsPolicy: PullRequestStatsPolicy = "visible";
   const navigate = useNavigate({ from: "/pull-requests" });
+  const inSplitPane = splitPane !== null;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const [hostReads, setHostReads] = useState<ReadonlyMap<EnvironmentId, PullRequestHostRead>>(
     () => new Map(),
@@ -254,35 +264,39 @@ export function PullRequestsPage() {
           projectId: renderedPullRequestSurface.projectId as ProjectId,
         },
   );
+  const writeSearch = (update: (previous: PullRequestsSearch) => PullRequestsSearch) => {
+    if (splitPane === null) void navigate({ search: update, replace: true });
+    else
+      splitPane.updateSearch((previous) =>
+        update(pullRequestsSearchFromUrl(previous as Record<string, unknown>)),
+      );
+  };
   const updateSearch = (patch: {
     [Key in keyof PullRequestsSearch]?: PullRequestsSearch[Key] | undefined;
   }) =>
-    void navigate({
-      search: (previous: PullRequestsSearch): PullRequestsSearch => {
-        const next = { ...previous, ...patch };
-        return {
-          involvement: next.involvement ?? previous.involvement,
-          state: next.state ?? previous.state,
-          ...(next.sort && next.sort !== "ready" ? { sort: next.sort } : {}),
-          ...(next.repository ? { repository: next.repository } : {}),
-          ...(next.number ? { number: next.number } : {}),
-          ...(next.projectId ? { projectId: next.projectId } : {}),
-          ...(next.environmentId ? { environmentId: next.environmentId } : {}),
-          ...(next.host ? { host: next.host } : {}),
-          ...(next.selectedHost ? { selectedHost: next.selectedHost } : {}),
-          ...(next.selectedProjectId ? { selectedProjectId: next.selectedProjectId } : {}),
-          ...(next.selectedEnvironmentId
-            ? { selectedEnvironmentId: next.selectedEnvironmentId }
-            : {}),
-          ...(next.q ? { q: next.q } : {}),
-          ...(next.draft ? { draft: next.draft } : {}),
-          ...(next.review ? { review: next.review } : {}),
-          ...(next.checks ? { checks: next.checks } : {}),
-          ...(next.author ? { author: next.author } : {}),
-          ...(next.labels && next.labels.length > 0 ? { labels: next.labels } : {}),
-        };
-      },
-      replace: true,
+    writeSearch((previous: PullRequestsSearch): PullRequestsSearch => {
+      const next = { ...previous, ...patch };
+      return {
+        involvement: next.involvement ?? previous.involvement,
+        state: next.state ?? previous.state,
+        ...(next.sort && next.sort !== "ready" ? { sort: next.sort } : {}),
+        ...(next.repository ? { repository: next.repository } : {}),
+        ...(next.number ? { number: next.number } : {}),
+        ...(next.projectId ? { projectId: next.projectId } : {}),
+        ...(next.environmentId ? { environmentId: next.environmentId } : {}),
+        ...(next.host ? { host: next.host } : {}),
+        ...(next.selectedHost ? { selectedHost: next.selectedHost } : {}),
+        ...(next.selectedProjectId ? { selectedProjectId: next.selectedProjectId } : {}),
+        ...(next.selectedEnvironmentId
+          ? { selectedEnvironmentId: next.selectedEnvironmentId }
+          : {}),
+        ...(next.q ? { q: next.q } : {}),
+        ...(next.draft ? { draft: next.draft } : {}),
+        ...(next.review ? { review: next.review } : {}),
+        ...(next.checks ? { checks: next.checks } : {}),
+        ...(next.author ? { author: next.author } : {}),
+        ...(next.labels && next.labels.length > 0 ? { labels: next.labels } : {}),
+      };
     });
 
   const clearedSelection = {
@@ -1008,7 +1022,8 @@ export function PullRequestsPage() {
     .flatMap((group) => group.items)
     .flatMap((item) => (item.kind === "stack" ? [item.layers] : []))
     .find((layers) => layers.some((layer) => isSelectedPullRequest(layer, selected)));
-  const listBody = (
+  // The sidebar list and the split pane's table share every state but the rows themselves.
+  const renderList = (rows: ReactNode) => (
     <>
       {!capabilityKnown ? (
         <PullRequestListGhost rows={7} caption={gt`Loading pull requests…`} />
@@ -1047,12 +1062,7 @@ export function PullRequestsPage() {
           onLoadMore={loadMore}
         />
       ) : (
-        <PullRequestSidebarList
-          groups={statusGroups}
-          selected={selected}
-          onSelect={selectEntry}
-          onIntent={prefetchEntry}
-        />
+        rows
       )}
 
       {listError && shownCount > 0 ? (
@@ -1189,7 +1199,8 @@ export function PullRequestsPage() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- document keydown listener for the right panel and copy-reference shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isCommandPaletteOpen()) return;
+      if (event.defaultPrevented || isCommandPaletteOpen() || !isKeyForView(event, inSplitPane))
+        return;
       const command = resolveShortcutCommand(event, keybindings, {
         context: getShortcutContext(),
       });
@@ -1203,56 +1214,116 @@ export function PullRequestsPage() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [keybindings]);
+  }, [inSplitPane, keybindings]);
+
+  const header = (
+    <>
+      <ProjectScopePicker
+        label={gt`Pull request project`}
+        projects={pickerProjects}
+        value={scopedProject ?? null}
+        onChange={(project) =>
+          updateListScope({ projectId: project?.id, environmentId: project?.environmentId })
+        }
+      />
+      <span className="min-w-0 flex-1" />
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={gt`Refresh pull requests`}
+        onClick={() => void refreshFromHost()}
+        disabled={refreshing}
+        className="[-webkit-app-region:no-drag]"
+      >
+        <RefreshIcon size="md" refreshing={refreshing} />
+      </Button>
+    </>
+  );
+  const savedViewsMenu = (
+    <SavedViewsMenu
+      compact
+      kind={PULL_REQUEST_SAVED_VIEWS}
+      preferences={search}
+      onApply={(preferences) => updateListScope(pullRequestSavedViewPatch(preferences))}
+    />
+  );
+  const involvementTabs = (
+    <PullRequestInvolvementTabs
+      value={search.involvement}
+      onChange={(involvement) => updateListScope({ involvement })}
+    />
+  );
+  const showsDetail =
+    pullRequestsSupported && activePullRequestSurface !== null && panelEnvironmentId !== null;
+  // With nothing open, the split pane gives the whole width to the list, laid out as a table.
+  if (inSplitPane && !showsDetail) {
+    return (
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <RepoTableFrame
+          header={header}
+          controls={
+            <>
+              {involvementTabs}
+              <span className="min-w-0 flex-1" />
+              <div className="w-56">{searchInput}</div>
+              {savedViewsMenu}
+              {filtersMenu}
+            </>
+          }
+        >
+          {renderList(
+            statusGroups.map((group) => (
+              <RepoSection
+                key={group.key}
+                title={resolve(group.label)}
+                count={group.count}
+                columns="pullRequests"
+              >
+                {group.items
+                  .flatMap((item) => (item.kind === "row" ? [item.entry] : item.layers))
+                  .map((entry) => (
+                    <RepoPullRequestRow
+                      key={pullRequestEntryKey(entry)}
+                      entry={entry}
+                      stat={
+                        entry.additions > 0 || entry.deletions > 0
+                          ? entry
+                          : statsByRow.get(pullRequestDiffStatKey(entry))
+                      }
+                      onOpen={() => selectEntry(entry)}
+                    />
+                  ))}
+              </RepoSection>
+            )),
+          )}
+        </RepoTableFrame>
+      </div>
+    );
+  }
 
   return (
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <PageSidebar
-        header={
-          <>
-            <ProjectScopePicker
-              label={gt`Pull request project`}
-              projects={pickerProjects}
-              value={scopedProject ?? null}
-              onChange={(project) =>
-                updateListScope({ projectId: project?.id, environmentId: project?.environmentId })
-              }
-            />
-            <span className="min-w-0 flex-1" />
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={gt`Refresh pull requests`}
-              onClick={() => void refreshFromHost()}
-              disabled={refreshing}
-              className="[-webkit-app-region:no-drag]"
-            >
-              <RefreshIcon size="md" refreshing={refreshing} />
-            </Button>
-          </>
-        }
-      >
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <PageSidebar header={header}>
         <SidebarGroup>
           <div className="flex flex-col gap-2">
-            <PullRequestInvolvementTabs
-              value={search.involvement}
-              onChange={(involvement) => updateListScope({ involvement })}
-            />
+            {involvementTabs}
             <div className="flex items-center gap-1">
               <div className="min-w-0 flex-1">{searchInput}</div>
-              <SavedViewsMenu
-                compact
-                kind={PULL_REQUEST_SAVED_VIEWS}
-                preferences={search}
-                onApply={(preferences) => updateListScope(pullRequestSavedViewPatch(preferences))}
-              />
+              {savedViewsMenu}
               {filtersMenu}
             </div>
-            {listBody}
+            {renderList(
+              <PullRequestSidebarList
+                groups={statusGroups}
+                selected={selected}
+                onSelect={selectEntry}
+                onIntent={prefetchEntry}
+              />,
+            )}
           </div>
         </SidebarGroup>
       </PageSidebar>
-      {pullRequestsSupported && activePullRequestSurface !== null && panelEnvironmentId !== null ? (
+      {showsDetail ? (
         <PullRequestDetailPanel
           getShortcutContext={getShortcutContext}
           shortcutsEnabled
@@ -1368,7 +1439,7 @@ export function PullRequestsPage() {
           />
         </PullRequestsEmptyDetail>
       )}
-    </SidebarInset>
+    </div>
   );
 }
 

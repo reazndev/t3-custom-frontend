@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useGT } from "gt-react";
 import { memo } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -25,12 +25,20 @@ import {
 } from "../ui/sidebar";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
+import { readLocalApi } from "../../localApi";
+import {
+  closeSplitPane,
+  isInSplitPane,
+  openSplitPane,
+  type SplitTarget,
+} from "../../splitPaneStore";
 import { useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { __iconNode as circleDot } from "lucide-react/dist/esm/icons/circle-dot.js";
+import { __iconNode as folderGit } from "lucide-react/dist/esm/icons/folder-git-2.js";
 import { __iconNode as gauge } from "lucide-react/dist/esm/icons/gauge.js";
 import { __iconNode as gitPullRequestArrow } from "lucide-react/dist/esm/icons/git-pull-request-arrow.js";
 import { __iconNode as messagesSquare } from "lucide-react/dist/esm/icons/messages-square.js";
@@ -42,6 +50,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 const ChatSymbol = duotoneIcon(messagesSquare, [0]);
 const PullRequestSymbol = duotoneIcon(gitPullRequestArrow, [1, 3, 4]);
 const IssueSymbol = duotoneIcon(circleDot, [0]);
+const RepoSymbol = duotoneIcon(folderGit, [1]);
 const UsageSymbol = duotoneIcon(gauge, [1]);
 const SettingsSymbol = duotoneIcon(settings, [0]);
 
@@ -139,11 +148,13 @@ function SidebarUtilityItem({
   label,
   isActive = false,
   onClick,
+  onContextMenu,
 }: {
   icon: ReactNode;
   label: string;
   isActive?: boolean;
   onClick: () => void;
+  onContextMenu?: ((event: MouseEvent) => void) | undefined;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
@@ -154,6 +165,7 @@ function SidebarUtilityItem({
             aria-current={isActive ? "page" : undefined}
             isActive={isActive}
             onClick={onClick}
+            onContextMenu={onContextMenu}
             size="icon"
           >
             {icon}
@@ -165,11 +177,12 @@ function SidebarUtilityItem({
   );
 }
 
-type SidebarSection = "chat" | "pullRequests" | "issues" | "usage" | "settings";
+type SidebarSection = "chat" | "repo" | "pullRequests" | "issues" | "usage" | "settings";
 
 function resolveSidebarSection(pathname: string): SidebarSection {
   if (/^\/pull-requests(\/|$)/.test(pathname)) return "pullRequests";
   if (/^\/issues(\/|$)/.test(pathname)) return "issues";
+  if (/^\/repo(\/|$)/.test(pathname)) return "repo";
   if (/^\/usage(\/|$)/.test(pathname)) return "usage";
   if (/^\/settings(\/|$)/.test(pathname)) return "settings";
   return "chat";
@@ -190,6 +203,33 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     if (isMobile) setOpenMobile(false);
     void open();
   };
+  // The split pane only shows on wide screens, and never beside the page itself.
+  const splitMenu = (targetOf: () => SplitTarget, isActive: boolean) =>
+    isMobile || isActive
+      ? undefined
+      : (event: MouseEvent) => {
+          const api = readLocalApi();
+          if (!api) return;
+          event.preventDefault();
+          const target = targetOf();
+          const wasInSplit = isInSplitPane(target);
+          void api.contextMenu
+            .show(
+              [
+                {
+                  id: "split" as const,
+                  label: wasInSplit ? gt`Close split view` : gt`Open in split view`,
+                },
+              ],
+              { x: event.clientX, y: event.clientY },
+              "mouse",
+            )
+            .then((clicked) => {
+              if (clicked !== "split") return;
+              if (wasInSplit) closeSplitPane();
+              else openSplitPane(target);
+            });
+        };
 
   return (
     <SidebarMenu className="flex-row items-center">
@@ -199,6 +239,16 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         isActive={section === "chat"}
         onClick={go(navigateToMainApp)}
       />
+      <SidebarUtilityItem
+        icon={<RepoSymbol className="size-4.5" />}
+        label={gt`Repository`}
+        isActive={section === "repo"}
+        onClick={go(() => navigate({ to: "/repo", search: { tab: "all" } }))}
+        onContextMenu={splitMenu(
+          () => ({ kind: "page", page: "repo", search: { tab: "all" } }),
+          section === "repo",
+        )}
+      />
       {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
         <SidebarUtilityItem
           icon={<PullRequestSymbol className="size-4.5" />}
@@ -206,6 +256,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           isActive={section === "pullRequests"}
           onClick={go(() =>
             navigate({ to: "/pull-requests", search: readPullRequestListPreferences() }),
+          )}
+          onContextMenu={splitMenu(
+            () => ({
+              kind: "page",
+              page: "pull-requests",
+              search: readPullRequestListPreferences(),
+            }),
+            section === "pullRequests",
           )}
         />
       ) : null}
@@ -215,6 +273,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           label={gt({ context: "sidebar link to the list of issues" })`Issues`}
           isActive={section === "issues"}
           onClick={go(() => navigate({ to: "/issues", search: readIssueListPreferences() }))}
+          onContextMenu={splitMenu(
+            () => ({ kind: "page", page: "issues", search: readIssueListPreferences() }),
+            section === "issues",
+          )}
         />
       ) : null}
       <div className="flex min-w-0 flex-1 items-center justify-end">

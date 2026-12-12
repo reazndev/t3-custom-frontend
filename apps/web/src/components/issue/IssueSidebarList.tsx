@@ -4,6 +4,7 @@ import {
   type EnvironmentIssueEntry,
   type groupIssues,
 } from "@t3tools/client-runtime/issue-list";
+import type { IssueTrackerKind } from "@t3tools/contracts";
 import { issueTrackerDetailText } from "@t3tools/client-runtime/state/issue-trackers";
 import { issueEntryKey } from "@t3tools/client-runtime/state/issues";
 import { useGT, useMessages } from "gt-react";
@@ -100,10 +101,7 @@ export function IssueSidebarList({
         const key = issueTrackerKey(group.tracker);
         const open = !collapsed.has(key);
         const presentation = issueTrackerPresentation(group.tracker.tracker);
-        const name =
-          groups.length > 1 && presentation.providerName.toLowerCase() !== group.tracker.host
-            ? `${presentation.providerName} · ${group.tracker.host}`
-            : presentation.providerName;
+        const name = issueTrackerGroupName(group.tracker, groups.length);
         return (
           <section key={key} aria-label={name}>
             <button
@@ -161,6 +159,17 @@ export function IssueSidebarList({
       })}
     </div>
   );
+}
+
+/** A tracker's name over its group, with its host once several trackers are listed. */
+export function issueTrackerGroupName(
+  tracker: { readonly tracker: IssueTrackerKind; readonly host: string },
+  groupCount: number,
+) {
+  const { providerName } = issueTrackerPresentation(tracker.tracker);
+  return groupCount > 1 && providerName.toLowerCase() !== tracker.host
+    ? `${providerName} · ${tracker.host}`
+    : providerName;
 }
 
 /** A short list of issues worth a look, with why each one made the list. */

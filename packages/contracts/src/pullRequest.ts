@@ -591,6 +591,48 @@ export const PullRequestListStatsResult = Schema.Struct({
 });
 export type PullRequestListStatsResult = typeof PullRequestListStatsResult.Type;
 
+/** One run of a repository's CI/CD pipelines, such as a GitHub Actions workflow run, on any branch. */
+export const PipelineRun = Schema.Struct({
+  /** The host's own id for the run, opaque to clients. */
+  id: TrimmedNonEmptyString,
+  workflow: TrimmedNonEmptyString,
+  /** What the run is about, such as the head commit's message or the pull request's title. */
+  title: Schema.String,
+  branch: Schema.NullOr(Schema.String),
+  /** What started the run, in the host's words: `push`, `pull_request`, `schedule`. */
+  event: Schema.String,
+  /** `pending` while queued or running. */
+  status: PullRequestCheckStatus,
+  runNumber: NonNegativeInt,
+  url: TrimmedNonEmptyString,
+  actor: Schema.NullOr(PullRequestActor),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type PipelineRun = typeof PipelineRun.Type;
+
+export const PullRequestPipelineRunsInput = Schema.Struct({
+  projectId: ProjectId,
+  limit: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
+});
+export type PullRequestPipelineRunsInput = typeof PullRequestPipelineRunsInput.Type;
+
+/** Newest first, from the project's own repository. */
+export const PullRequestPipelineRunsResult = Schema.Struct({
+  host: TrimmedNonEmptyString,
+  repository: TrimmedNonEmptyString,
+  runs: Schema.Array(PipelineRun),
+});
+export type PullRequestPipelineRunsResult = typeof PullRequestPipelineRunsResult.Type;
+
+export const PullRequestPipelineRerunInput = Schema.Struct({
+  projectId: ProjectId,
+  runId: TrimmedNonEmptyString,
+  /** Re-runs only the failed jobs, keeping the ones that passed. */
+  failedOnly: Schema.Boolean,
+});
+export type PullRequestPipelineRerunInput = typeof PullRequestPipelineRerunInput.Type;
+
 export const PullRequestFilterOptionKind = Schema.Literals(["labels", "authors", "references"]);
 export type PullRequestFilterOptionKind = typeof PullRequestFilterOptionKind.Type;
 

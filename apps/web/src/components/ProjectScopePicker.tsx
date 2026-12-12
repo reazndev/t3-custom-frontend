@@ -33,6 +33,7 @@ export function ProjectScopePicker<Project extends ScopeProject>({
   onChange,
   label,
   partial,
+  allowAll = true,
 }: {
   projects: ReadonlyArray<Project>;
   /** Null shows every project, or the `partial` subset when one is given. */
@@ -41,6 +42,8 @@ export function ProjectScopePicker<Project extends ScopeProject>({
   label: string;
   /** Names a scope of several projects but not all, such as "3 projects". */
   partial?: string | undefined;
+  /** False for a view that always shows one project, which offers no "All projects". */
+  allowAll?: boolean;
 }) {
   const gt = useGT();
   const [filter, setFilter] = useState("");
@@ -97,7 +100,7 @@ export function ProjectScopePicker<Project extends ScopeProject>({
               )
             }
           >
-            {needle ? null : (
+            {needle || !allowAll ? null : (
               <>
                 <MenuRadioItem value={ALL}>
                   <span className="flex items-center gap-2">

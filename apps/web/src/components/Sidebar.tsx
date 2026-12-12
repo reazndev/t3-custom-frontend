@@ -197,7 +197,7 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
-import { closeSplitPane, isThreadInSplitPane, openSplitPane } from "../splitPaneStore";
+import { closeSplitPane, isInSplitPane, openSplitPane } from "../splitPaneStore";
 import {
   closeThreadPopout,
   isThreadPoppedOut,
@@ -3099,7 +3099,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
-        const wasInSplit = isThreadInSplitPane(threadRef);
+        const wasInSplit = isInSplitPane({ kind: "thread", threadRef });
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildSidebarThreadMenuItems({
@@ -3178,7 +3178,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "split":
             if (wasInSplit) closeSplitPane();
-            else openSplitPane(threadRef);
+            else openSplitPane({ kind: "thread", threadRef });
             return;
           case "popout":
             if (wasPoppedOut) closeThreadPopout(threadRef);
@@ -3460,7 +3460,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ref={sidebarContentRef}
         className="min-h-full"
         fixedHeader={
-          <SidebarGroup className="z-[1] md:h-(--workspace-topbar-height) md:justify-center md:py-0 md:[-webkit-app-region:drag]">
+          <div
+            data-sidebar="group"
+            data-slot="sidebar-group"
+            className="relative z-[1] flex w-full min-w-0 flex-col p-(--sidebar-content-inset) md:h-(--workspace-topbar-height) md:justify-center md:py-0 md:[-webkit-app-region:drag]"
+          >
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
@@ -3502,7 +3506,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
-          </SidebarGroup>
+          </div>
         }
       >
         <SidebarGroup className="flex-1" role="presentation">

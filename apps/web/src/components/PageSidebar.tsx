@@ -2,7 +2,9 @@ import { createContext, use, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { isElectron } from "../env";
+import { cn } from "../lib/utils";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
+import { SplitPanePageContext } from "./splitPanePage";
 import { SidebarContent } from "./ui/sidebar";
 
 /** Pages that replace the thread list with their own sidebar. */
@@ -18,15 +20,26 @@ export const PageSidebarSlotContext = createContext<HTMLElement | null>(null);
 
 export function PageSidebar({ header, children }: { header: ReactNode; children: ReactNode }) {
   const slot = use(PageSidebarSlotContext);
+  // In the split pane the list sits in the pane, without the app sidebar's chrome or drag region.
+  const inSplitPane = use(SplitPanePageContext) !== null;
   if (slot === null) return null;
   return createPortal(
     <>
-      <SidebarChromeHeader isElectron={isElectron} />
+      {inSplitPane ? null : <SidebarChromeHeader isElectron={isElectron} />}
       <SidebarContent
         className="min-h-full"
         fixedHeader={
-          <div className="relative z-[1] flex w-full min-w-0 flex-col p-(--sidebar-content-inset) md:h-(--workspace-topbar-height) md:justify-center md:py-0 md:[-webkit-app-region:drag]">
-            <div data-thread-toolbar="" className="flex min-w-0 items-center gap-1">
+          <div
+            className={cn(
+              "relative z-[1] flex w-full min-w-0 flex-col p-(--sidebar-content-inset) md:h-(--workspace-topbar-height) md:justify-center md:py-0",
+              !inSplitPane && "md:[-webkit-app-region:drag]",
+            )}
+          >
+            {/* The toolbar inset clears the app sidebar's titlebar buttons, which the pane does not have. */}
+            <div
+              data-thread-toolbar={inSplitPane ? undefined : ""}
+              className="flex min-w-0 items-center gap-1"
+            >
               {header}
             </div>
           </div>
@@ -34,7 +47,7 @@ export function PageSidebar({ header, children }: { header: ReactNode; children:
       >
         {children}
       </SidebarContent>
-      <SidebarChromeFooter />
+      {inSplitPane ? null : <SidebarChromeFooter />}
     </>,
     slot,
   );

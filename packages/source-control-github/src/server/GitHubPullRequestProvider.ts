@@ -757,6 +757,10 @@ export const make = Effect.gen(function* () {
 
     getCheckLogs: (input) => cli.readCheckLogs(input).pipe(Effect.mapError(fail("getCheckLogs"))),
     rerunChecks: (input) => cli.rerunChecks(input).pipe(Effect.mapError(fail("rerunChecks"))),
+    listPipelineRuns: (input) =>
+      cli.listPipelineRuns(input).pipe(Effect.mapError(fail("listPipelineRuns"))),
+    rerunPipelineRun: (input) =>
+      cli.rerunPipelineRun(input).pipe(Effect.mapError(fail("rerunPipelineRun"))),
 
     updateChangeRequest: (input) =>
       cli

@@ -266,6 +266,7 @@ export function ThreadRouteView({
     );
   }
 
+  const mainRef = target.kind === "server" ? target.threadRef : (draftRedirect ?? null);
   return (
     <SidebarInset
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
@@ -274,7 +275,7 @@ export function ThreadRouteView({
       <BackgroundThreadContext value={background}>
         <HiddenThreadContext value={background}>
           <SplitPaneLayout
-            mainRef={target.kind === "server" ? target.threadRef : (draftRedirect ?? null)}
+            main={mainRef === null ? null : { kind: "thread", threadRef: mainRef }}
             background={background}
           >
             {view}
