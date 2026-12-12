@@ -2,10 +2,19 @@ import { useGT } from "gt-react";
 import { lazy, Suspense, useState } from "react";
 
 import { trackRequiredChunkLoad } from "../lib/chunkReloadGuard";
-import { closeSplitPane, updateSplitPageSearch, type SplitTarget } from "../splitPaneStore";
+import { useProjects, useThreadShell } from "../state/entities";
+import {
+  closeSplitPane,
+  setSplitPaneFollowThread,
+  updateSplitPageSearch,
+  useSplitPaneStore,
+  type SplitTarget,
+} from "../splitPaneStore";
+import { Button } from "./ui/button";
 import { SubagentPaneHeader } from "./chat/SideThreadPane";
 import { PageSidebarSlotContext } from "./PageSidebar";
 import { SplitPanePageContext } from "./splitPanePage";
+import { sameProjectScope, searchScopedToProject } from "./splitPaneFollow.logic";
 import { useSwapSplitPane } from "./useSwapSplitPane";
 
 const PullRequestsPage = lazy(() =>
@@ -31,8 +40,30 @@ export function SplitPagePane(props: {
 }) {
   const { target } = props;
   const gt = useGT();
-  const swapWithMain = useSwapSplitPane(target, props.main);
   const [listSlot, setListSlot] = useState<HTMLElement | null>(null);
+  const followThread = useSplitPaneStore((state) => state.followThread);
+  const projects = useProjects();
+  const mainThreadRef = props.main?.kind === "thread" ? props.main.threadRef : null;
+  // A draft has no shell yet, so the page keeps the scope it last showed.
+  const followed = useThreadShell(followThread ? mainThreadRef : null);
+  const search =
+    followed === null
+      ? target.search
+      : searchScopedToProject(
+          target.page,
+          target.search,
+          { environmentId: followed.environmentId, id: followed.projectId },
+          projects,
+        );
+  const swapWithMain = useSwapSplitPane({ ...target, search }, props.main);
+  // Choosing another project in the page stops following, so the choice sticks.
+  const updateSearch = (update: (previous: object) => object) => {
+    const next = update(search);
+    if (followed !== null && !sameProjectScope(target.page, next, search)) {
+      setSplitPaneFollowThread(false);
+    }
+    updateSplitPageSearch(() => next);
+  };
   return (
     <section data-side-chat-pane data-split-pane className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SubagentPaneHeader
@@ -42,6 +73,18 @@ export function SplitPagePane(props: {
             : target.page === "issues"
               ? gt`Issues`
               : gt`Repository`
+        }
+        trailing={
+          mainThreadRef === null ? null : (
+            <Button
+              size="xs"
+              variant={followThread ? "secondary" : "ghost-muted"}
+              aria-pressed={followThread}
+              onClick={() => setSplitPaneFollowThread(!followThread)}
+            >
+              {gt`Follow thread`}
+            </Button>
+          )
         }
         onOpenInMainView={swapWithMain}
         onClose={closeSplitPane}
@@ -53,9 +96,7 @@ export function SplitPagePane(props: {
             className="flex w-64 shrink-0 flex-col overflow-hidden border-e border-border/60"
           />
         )}
-        <SplitPanePageContext
-          value={{ search: target.search, updateSearch: updateSplitPageSearch }}
-        >
+        <SplitPanePageContext value={{ search, updateSearch }}>
           <PageSidebarSlotContext value={listSlot}>
             <Suspense fallback={null}>
               {target.page === "pull-requests" ? (

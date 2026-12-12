@@ -25,6 +25,8 @@ interface SplitPaneState {
   /** The routed view, and the one routed before it, which the shortcut puts beside it. */
   readonly main: SplitTarget | null;
   readonly previousMain: SplitTarget | null;
+  /** A page in the pane narrows itself to the project of the thread in the main view. */
+  readonly followThread: boolean;
 }
 
 interface SplitPaneStateV0 {
@@ -45,6 +47,7 @@ export const useSplitPaneStore = create<SplitPaneState>()(
       fraction: 0.5,
       main: null,
       previousMain: null,
+      followThread: false,
     }),
     {
       name: "t3code:split-pane:v1",
@@ -57,6 +60,7 @@ export const useSplitPaneStore = create<SplitPaneState>()(
           fraction: old.fraction ?? 0.5,
           main: threadTarget(old.mainRef),
           previousMain: threadTarget(old.previousMainRef),
+          followThread: false,
         };
       },
       storage: createJSONStorage(() => {
@@ -114,6 +118,10 @@ export function recordMainView(main: SplitTarget | null) {
 }
 
 /** Closes the split, or opens the previously routed view beside the routed one. */
+export function setSplitPaneFollowThread(followThread: boolean) {
+  useSplitPaneStore.setState({ followThread });
+}
+
 export function toggleSplitPane() {
   const { target, main, previousMain } = useSplitPaneStore.getState();
   if (target !== null) closeSplitPane();
