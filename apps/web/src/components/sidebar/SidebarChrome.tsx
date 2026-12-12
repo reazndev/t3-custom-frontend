@@ -1,6 +1,5 @@
-import { ArrowLeftIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import { memo } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -26,15 +25,25 @@ import {
 } from "../ui/sidebar";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
-import { IssueGlyph } from "../issue/issuePresentation";
-import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
+import { useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { __iconNode as circleDot } from "lucide-react/dist/esm/icons/circle-dot.js";
+import { __iconNode as gauge } from "lucide-react/dist/esm/icons/gauge.js";
+import { __iconNode as gitPullRequestArrow } from "lucide-react/dist/esm/icons/git-pull-request-arrow.js";
+import { __iconNode as messagesSquare } from "lucide-react/dist/esm/icons/messages-square.js";
+import { __iconNode as settings } from "lucide-react/dist/esm/icons/settings.js";
+import { duotoneIcon } from "../icons/duotoneIcon";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+const ChatSymbol = duotoneIcon(messagesSquare, [0]);
+const PullRequestSymbol = duotoneIcon(gitPullRequestArrow, [1, 3, 4]);
+const IssueSymbol = duotoneIcon(circleDot, [0]);
+const UsageSymbol = duotoneIcon(gauge, [1]);
+const SettingsSymbol = duotoneIcon(settings, [0]);
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -128,17 +137,25 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  isActive = false,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  isActive?: boolean;
   onClick: () => void;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={label}
+            aria-current={isActive ? "page" : undefined}
+            isActive={isActive}
+            onClick={onClick}
+            size="icon"
+          >
             {icon}
           </SidebarMenuButton>
         }
@@ -148,93 +165,76 @@ function SidebarUtilityItem({
   );
 }
 
+type SidebarSection = "chat" | "pullRequests" | "issues" | "usage" | "settings";
+
+function resolveSidebarSection(pathname: string): SidebarSection {
+  if (/^\/pull-requests(\/|$)/.test(pathname)) return "pullRequests";
+  if (/^\/issues(\/|$)/.test(pathname)) return "issues";
+  if (/^\/usage(\/|$)/.test(pathname)) return "usage";
+  if (/^\/settings(\/|$)/.test(pathname)) return "settings";
+  return "chat";
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
-  const isOnUtilityPage = useLocation({
-    select: (location) => isSidebarUtilityPage(location.pathname),
+  const section = useLocation({
+    select: (location) => resolveSidebarSection(location.pathname),
   });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
-  const closeMobileSidebar = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-  };
-  const handlePullRequestsClick = () => {
-    closeMobileSidebar();
-    void navigate({
-      to: "/pull-requests",
-      search: readPullRequestListPreferences(),
-    });
-  };
-  const handleIssuesClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/issues", search: readIssueListPreferences() });
-  };
-  const handleSettingsClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/settings" });
-  };
-
-  const handleUsageClick = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-    void navigate({ to: "/usage" });
-  };
-
-  const handleBackClick = () => {
-    closeMobileSidebar();
-    void navigateToMainApp();
+  const go = (open: () => unknown) => () => {
+    if (isMobile) setOpenMobile(false);
+    void open();
   };
 
   return (
     <SidebarMenu className="flex-row items-center">
-      {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
-            <span>
-              <T>Back</T>
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ) : (
-        <>
-          <SidebarUtilityItem
-            icon={<SettingsIcon />}
-            label={gt`Settings`}
-            onClick={handleSettingsClick}
-          />
-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
-            <SidebarUtilityItem
-              icon={<PullRequestGlyph.pullRequest />}
-              label={gt`Pull requests`}
-              onClick={handlePullRequestsClick}
-            />
-          ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
-            <SidebarUtilityItem
-              icon={<IssueGlyph.issue />}
-              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
-              onClick={handleIssuesClick}
-            />
-          ) : null}
-          {!hiddenEntries.includes("usage") ? (
-            <SidebarUtilityItem
-              icon={<ChartNoAxesColumnIcon />}
-              label={gt`Usage`}
-              onClick={handleUsageClick}
-            />
-          ) : null}
-        </>
-      )}
-      <SidebarThreadUndoNotice />
-      <SidebarUpdatePill />
+      <SidebarUtilityItem
+        icon={<ChatSymbol className="size-4.5" />}
+        label={gt`Chat`}
+        isActive={section === "chat"}
+        onClick={go(navigateToMainApp)}
+      />
+      {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+        <SidebarUtilityItem
+          icon={<PullRequestSymbol className="size-4.5" />}
+          label={gt`Pull requests`}
+          isActive={section === "pullRequests"}
+          onClick={go(() =>
+            navigate({ to: "/pull-requests", search: readPullRequestListPreferences() }),
+          )}
+        />
+      ) : null}
+      {issuesSupported && !hiddenEntries.includes("issues") ? (
+        <SidebarUtilityItem
+          icon={<IssueSymbol className="size-4.5" />}
+          label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+          isActive={section === "issues"}
+          onClick={go(() => navigate({ to: "/issues", search: readIssueListPreferences() }))}
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-1 items-center justify-end">
+        <SidebarThreadUndoNotice />
+        <SidebarUpdatePill />
+      </div>
+      {!hiddenEntries.includes("usage") ? (
+        <SidebarUtilityItem
+          icon={<UsageSymbol className="size-4.5" />}
+          label={gt`Usage`}
+          isActive={section === "usage"}
+          onClick={go(() => navigate({ to: "/usage" }))}
+        />
+      ) : null}
+      <SidebarUtilityItem
+        icon={<SettingsSymbol className="size-4.5" />}
+        label={gt`Settings`}
+        isActive={section === "settings"}
+        onClick={go(() => navigate({ to: "/settings" }))}
+      />
     </SidebarMenu>
   );
 });
