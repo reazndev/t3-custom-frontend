@@ -7,11 +7,6 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
 import { SplitPanePageContext } from "./splitPanePage";
 import { SidebarContent } from "./ui/sidebar";
 
-/** Pages that replace the thread list with their own sidebar. */
-export function hasPageSidebar(pathname: string) {
-  return /^\/(pull-requests|issues)\/?$/.test(pathname);
-}
-
 /**
  * The app sidebar's body on pages with their own sidebar. The page renders into it through
  * `PageSidebar`, so its list state stays with the page that reads it.

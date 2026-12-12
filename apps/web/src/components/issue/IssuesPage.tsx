@@ -789,8 +789,8 @@ export function IssuesPage() {
     />
   );
   const showsDetail = renderedSurface && panelEnvironmentId !== null && rightPanelRef !== null;
-  // With nothing open, the split pane gives the whole width to the list, laid out as a table.
-  if (inSplitPane && !showsDetail) {
+  // With nothing open the list takes the whole width as a table, and the sidebar keeps its threads.
+  if (!showsDetail) {
     return (
       <div
         {...workspaceAreaProps("issues", 1)}
