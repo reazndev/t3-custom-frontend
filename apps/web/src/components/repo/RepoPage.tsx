@@ -222,6 +222,8 @@ function RepoView(props: {
       : null,
     resolve,
   );
+  // Hidden until there are runs: a server without CI/CD support fails this query on every load.
+  const pipelinesShown = (pipelineQuery.data?.runs.length ?? 0) > 0;
   const pipelineRuns = (pipelineQuery.data?.runs ?? []).filter((run) =>
     matchesRepoFilter(query, [run.title, run.workflow, run.branch, `#${run.runNumber}`]),
   );
@@ -304,7 +306,7 @@ function RepoView(props: {
     all: null,
     threads: openThreads.length + finishedThreads.length,
     "pull-requests": pullRequestsSupported ? pullRequests.length : null,
-    pipelines: pullRequestsSupported ? pipelineRuns.length : null,
+    pipelines: pipelinesShown ? pipelineRuns.length : null,
     deployments: deploymentsShown ? stacks.length : null,
     issues: issuesSupported ? issues.length : null,
   };
@@ -458,7 +460,7 @@ function RepoView(props: {
         )
       ) : null}
 
-      {pullRequestsSupported && shows("pipelines") ? (
+      {pipelinesShown && shows("pipelines") ? (
         <RepoSection
           title={gt`CI/CD`}
           columns="pipelines"
