@@ -1757,11 +1757,37 @@ export function PullRequestDetailPanel({
 
   if (detailQuery.isPending && !detail && layout === "page") {
     return (
-      <div className="flex h-full min-h-0 w-full flex-col bg-background">
+      // Mirrors the loaded page's shell so nothing moves when the detail arrives.
+      <div className="relative flex h-full min-h-0 w-full flex-col bg-background">
         <DetailPageHeader onClose={onClose} />
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-8">
-          <GhostBar className="h-7 w-2/3" />
-          <PullRequestTimelineGhost />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 border-b border-border/60">
+            <PullRequestDetailTabBar
+              tabs={visibleTabs.map((item) => ({
+                ...item,
+                label: resolve(PAGE_TAB_LABELS[item.value]),
+              }))}
+              value={tab}
+              inert
+            />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <div className="mx-auto w-full max-w-4xl px-4 pt-8">
+                <GhostBar className="h-7 w-2/3" />
+                <GhostBar className="mt-3 h-3.5 w-48" />
+                <GhostBar className="mt-5 h-3.5 w-72" />
+                <PullRequestTimelineGhost />
+              </div>
+            </div>
+            <PullRequestPropertiesRail label={gt`Properties`}>
+              {[gt`Status`, gt`Reviewers`, gt`Changes`].map((label) => (
+                <PullRequestProperty key={label} label={label}>
+                  <GhostBar className="h-3.5 w-24" />
+                </PullRequestProperty>
+              ))}
+            </PullRequestPropertiesRail>
+          </div>
         </div>
       </div>
     );
