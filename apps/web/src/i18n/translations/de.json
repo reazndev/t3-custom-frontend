@@ -15920,8 +15920,37 @@
     ]
   ],
   "095a31bac63ac346": "Der Pull Request des Threads kann nicht aktualisiert werden",
+  "80fa3742539617b7": "Veraltet",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Dienst"],
+        "other": [["count"], " Dienste"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "In Komodo öffnen",
+  "24f87e3c70b9d892": "Stack neu bereitstellen",
+  "b022c6c292adc79b": [
+    "Komodo unter ",
+    ["url"],
+    " ist nicht erreichbar. Prüfe die Adresse und ob Komodo den Ursprung dieser App zulässt."
+  ],
+  "a3b3297b9c0cc0cb": "Komodo hat den API-Schlüssel abgelehnt.",
+  "829541d7dccd4916": ["Komodo antwortete mit HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "Komodo hat eine Antwort gesendet, die T3 nicht lesen kann.",
+  "c16fa63bbdc6b676": [["stack"], " neu bereitstellen?"],
+  "9b6ec6a3447d8586": [
+    "Jeder Dienst im Stack startet neu mit dem neuesten Commit auf ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": [["stack"], " konnte nicht neu bereitgestellt werden"],
   "d443708b32a97b99": "Alle",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Deployments",
   "15d447a72a570281": "Repository aktualisieren",
   "01ba410297ede7dd": "Repository-Bereiche",
   "d5e79f0777147061": "Repository filtern",
@@ -15930,6 +15959,7 @@
   "4b8fd7bcb686f17e": "Keine offenen Threads.",
   "111a4167e43e7a12": "Keine offenen Pull Requests.",
   "48b6a2e7dccfb662": "Keine Pipeline-Läufe.",
+  "dabbef169799cf3e": "Keine Komodo-Stacks stellen dieses Repository bereit.",
   "aeea1dab48443892": "Keine offenen Issues.",
   "e614ad68191f0238": "Abgeschlossene Threads",
   "bf04fecc004b4358": "Keine abgeschlossenen Threads.",
@@ -15938,6 +15968,9 @@
   "61de31c970e377fb": "Autor",
   "4ca6604763ab9ec4": "Zugewiesen",
   "4e11749d477daa23": "Gestartet von",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Arbeitsspeicher",
+  "227c63e074be5510": "Bereitgestellt",
   "4beca993956cc147": "Aktualisiert",
   "a64bf8a49e0b84ca": "Arbeitet",
   "9842880493c5d4b3": "Wartet",
@@ -17218,9 +17251,7 @@
   "3eb589386105b027": "Laufende Prozesse",
   "0f76b72a688bd2b0": "Prozessdiagnose aktualisieren",
   "f12e33ac6932d443": "Unterprozesse",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "Gesamte CPU-Last aller laufenden Unterprozesse des aktuellen Serverprozesses. Die Desktop-Shell und andere übergeordnete Prozesse sind nicht enthalten.",
-  "9a7160012020a576": "Arbeitsspeicher",
   "63bef48529d7bdb4": "Gesamter residenter Speicher aller laufenden Unterprozesse des aktuellen Serverprozesses. Die Desktop-Shell und andere übergeordnete Prozesse sind nicht enthalten.",
   "7497c00d5a23b600": "Server-PID",
   "a62a2e067932d7f9": "Laufende Prozesse werden geladen...",
@@ -17943,6 +17974,15 @@
   "d3866ead082d14e5": "Tastenkürzel hinzufügen",
   "d4345c90894a3220": "keybindings.json öffnen",
   "e56a8d51219efaa0": "Keine Tastenkürzel entsprechen deiner Suche.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Zeigt auf der Repository-Seite die Stacks, die jedes Projekt bereitstellt. Nur auf diesem Gerät gespeichert; Komodo muss den Ursprung dieser App zulassen.",
+  "85a52700c61c0ced": "Adresse",
+  "11d71cd6410a59ae": "Komodo-Adresse",
+  "76b730611c878302": "Komodo-API-Schlüssel",
+  "ee19f422fb7dc566": "API-Secret",
+  "22503dd4f71d660d": "Komodo-API-Secret",
+  "273d549ca8783ea3": "Neu-Bereitstellen erlauben",
+  "987f92942faa6c41": "Zeigt an jedem Stack eine Schaltfläche zum Neu-Bereitstellen. Der Schlüssel braucht dann Ausführungszugriff.",
   "30744965b7824336": "Aus",
   "67b629d0f2dcabdb": "Wenn ich darum bitte",
   "7649181bd2173f19": "Automatisch",

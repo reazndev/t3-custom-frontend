@@ -49,6 +49,7 @@ import {
   useSettingsSearchTargetId,
 } from "./settingsLayout";
 import { useSearchableSetting, sourceControlHostSettingsSearchId } from "./settingsSearch";
+import { KomodoSettings } from "./KomodoSettings";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operations/projects";
@@ -651,6 +652,7 @@ export function SourceControlSettingsPanel() {
       {environmentId === null ? null : (
         <IssueTrackerSettings key={environmentId} environmentId={environmentId} />
       )}
+      <KomodoSettings />
 
       <SourceControlWritingSettingsSection />
     </SettingsPageContainer>

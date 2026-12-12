@@ -15889,8 +15889,38 @@
     ]
   ],
   "095a31bac63ac346": "Não foi possível atualizar o pull request da thread",
+  "80fa3742539617b7": "Atrasado",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " serviço"],
+        "many": [["count"], " serviços"],
+        "other": [["count"], " serviços"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "Abrir no Komodo",
+  "24f87e3c70b9d892": "Reimplantar stack",
+  "b022c6c292adc79b": [
+    "Não foi possível acessar o Komodo em ",
+    ["url"],
+    ". Verifique o endereço e se o Komodo permite a origem deste app."
+  ],
+  "a3b3297b9c0cc0cb": "O Komodo recusou a chave de API.",
+  "829541d7dccd4916": ["O Komodo respondeu HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "O Komodo enviou uma resposta que o T3 não consegue ler.",
+  "c16fa63bbdc6b676": ["Reimplantar ", ["stack"], "?"],
+  "9b6ec6a3447d8586": [
+    "Todos os serviços do stack reiniciam a partir do commit mais recente em ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": ["Não foi possível reimplantar ", ["stack"]],
   "d443708b32a97b99": "Tudo",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Implantações",
   "15d447a72a570281": "Atualizar repositório",
   "01ba410297ede7dd": "Seções do repositório",
   "d5e79f0777147061": "Filtrar repositório",
@@ -15899,6 +15929,7 @@
   "4b8fd7bcb686f17e": "Nenhuma thread aberta.",
   "111a4167e43e7a12": "Nenhum pull request aberto.",
   "48b6a2e7dccfb662": "Nenhuma execução de pipeline.",
+  "dabbef169799cf3e": "Nenhum stack do Komodo implanta este repositório.",
   "aeea1dab48443892": "Nenhuma issue aberta.",
   "e614ad68191f0238": "Threads concluídas",
   "bf04fecc004b4358": "Nenhuma thread concluída.",
@@ -15907,6 +15938,9 @@
   "61de31c970e377fb": "Autor",
   "4ca6604763ab9ec4": "Responsável",
   "4e11749d477daa23": "Iniciado por",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Memória",
+  "227c63e074be5510": "Implantado",
   "4beca993956cc147": "Atualizado",
   "a64bf8a49e0b84ca": "Trabalhando",
   "9842880493c5d4b3": "Aguardando",
@@ -17176,9 +17210,7 @@
   "3eb589386105b027": "Processos ativos",
   "0f76b72a688bd2b0": "Atualizar diagnóstico de processos",
   "f12e33ac6932d443": "Processos filhos",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "CPU total dos processos filhos ativos do processo atual do servidor. O shell do desktop e outros processos pais não estão incluídos.",
-  "9a7160012020a576": "Memória",
   "63bef48529d7bdb4": "Memória residente total dos processos filhos ativos do processo atual do servidor. O shell do desktop e outros processos pais não estão incluídos.",
   "7497c00d5a23b600": "PID do servidor",
   "a62a2e067932d7f9": "Carregando processos ativos...",
@@ -17891,6 +17923,15 @@
   "d3866ead082d14e5": "Adicionar atalho de teclado",
   "d4345c90894a3220": "Abrir keybindings.json",
   "e56a8d51219efaa0": "Nenhum atalho de teclado corresponde à sua pesquisa.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Mostra na página do repositório os stacks que cada projeto implanta. Salvo apenas neste dispositivo; o Komodo precisa permitir a origem deste app.",
+  "85a52700c61c0ced": "Endereço",
+  "11d71cd6410a59ae": "Endereço do Komodo",
+  "76b730611c878302": "Chave de API do Komodo",
+  "ee19f422fb7dc566": "Segredo da API",
+  "22503dd4f71d660d": "Segredo da API do Komodo",
+  "273d549ca8783ea3": "Permitir reimplantação",
+  "987f92942faa6c41": "Mostra um botão de reimplantar em cada stack. A chave então precisa de acesso de execução.",
   "30744965b7824336": "Desativado",
   "67b629d0f2dcabdb": "Quando eu pedir",
   "7649181bd2173f19": "Automático",
