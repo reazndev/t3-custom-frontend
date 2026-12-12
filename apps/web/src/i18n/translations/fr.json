@@ -15930,8 +15930,38 @@
     ]
   ],
   "095a31bac63ac346": "Impossible de mettre à jour la pull request du fil",
+  "80fa3742539617b7": "En retard",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " service"],
+        "many": [["count"], " services"],
+        "other": [["count"], " services"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "Ouvrir dans Komodo",
+  "24f87e3c70b9d892": "Redéployer le stack",
+  "b022c6c292adc79b": [
+    "Impossible de joindre Komodo à ",
+    ["url"],
+    ". Vérifiez l’adresse et que Komodo autorise l’origine de cette app."
+  ],
+  "a3b3297b9c0cc0cb": "Komodo a refusé la clé d’API.",
+  "829541d7dccd4916": ["Komodo a répondu HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "Komodo a envoyé une réponse que T3 ne sait pas lire.",
+  "c16fa63bbdc6b676": ["Redéployer ", ["stack"], " ?"],
+  "9b6ec6a3447d8586": [
+    "Chaque service du stack redémarre depuis le dernier commit de ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": ["Impossible de redéployer ", ["stack"]],
   "d443708b32a97b99": "Tout",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Déploiements",
   "15d447a72a570281": "Actualiser le dépôt",
   "01ba410297ede7dd": "Sections du dépôt",
   "d5e79f0777147061": "Filtrer le dépôt",
@@ -15940,6 +15970,7 @@
   "4b8fd7bcb686f17e": "Aucune conversation ouverte.",
   "111a4167e43e7a12": "Aucune pull request ouverte.",
   "48b6a2e7dccfb662": "Aucune exécution de pipeline.",
+  "dabbef169799cf3e": "Aucun stack Komodo ne déploie ce dépôt.",
   "aeea1dab48443892": "Aucune issue ouverte.",
   "e614ad68191f0238": "Conversations terminées",
   "bf04fecc004b4358": "Aucune conversation terminée.",
@@ -15948,6 +15979,9 @@
   "61de31c970e377fb": "Auteur",
   "4ca6604763ab9ec4": "Assigné",
   "4e11749d477daa23": "Lancé par",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Mémoire",
+  "227c63e074be5510": "Déployé",
   "4beca993956cc147": "Mis à jour",
   "a64bf8a49e0b84ca": "En cours",
   "9842880493c5d4b3": "En attente",
@@ -17225,9 +17259,7 @@
   "3eb589386105b027": "Processus actifs",
   "0f76b72a688bd2b0": "Actualiser les diagnostics des processus",
   "f12e33ac6932d443": "Processus enfants",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "CPU total des processus enfants actifs du processus serveur actuel. Le shell de bureau et les autres processus parents ne sont pas inclus.",
-  "9a7160012020a576": "Mémoire",
   "63bef48529d7bdb4": "Mémoire résidente totale des processus enfants actifs du processus serveur actuel. Le shell de bureau et les autres processus parents ne sont pas inclus.",
   "7497c00d5a23b600": "PID du serveur",
   "a62a2e067932d7f9": "Chargement des processus actifs...",
@@ -17944,6 +17976,15 @@
   "d3866ead082d14e5": "Ajouter un raccourci clavier",
   "d4345c90894a3220": "Ouvrir keybindings.json",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Affiche sur la page du dépôt les stacks déployés par chaque projet. Enregistré sur cet appareil uniquement ; Komodo doit autoriser l’origine de cette app.",
+  "85a52700c61c0ced": "Adresse",
+  "11d71cd6410a59ae": "Adresse de Komodo",
+  "76b730611c878302": "Clé d’API Komodo",
+  "ee19f422fb7dc566": "Secret d’API",
+  "22503dd4f71d660d": "Secret d’API Komodo",
+  "273d549ca8783ea3": "Autoriser le redéploiement",
+  "987f92942faa6c41": "Affiche un bouton de redéploiement sur chaque stack. La clé doit alors avoir l’accès en exécution.",
   "30744965b7824336": "Désactivé",
   "67b629d0f2dcabdb": "À ma demande",
   "7649181bd2173f19": "Automatique",

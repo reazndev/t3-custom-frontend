@@ -17188,8 +17188,39 @@
     ]
   ],
   "095a31bac63ac346": "Nie można zaktualizować pull requestu wątku",
+  "80fa3742539617b7": "Nieaktualny",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " usługa"],
+        "few": [["count"], " usługi"],
+        "many": [["count"], " usług"],
+        "other": [["count"], " usługi"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "Otwórz w Komodo",
+  "24f87e3c70b9d892": "Wdróż stos ponownie",
+  "b022c6c292adc79b": [
+    "Nie można połączyć się z Komodo pod adresem ",
+    ["url"],
+    ". Sprawdź adres i czy Komodo zezwala na pochodzenie tej aplikacji."
+  ],
+  "a3b3297b9c0cc0cb": "Komodo odrzuciło klucz API.",
+  "829541d7dccd4916": ["Komodo odpowiedziało HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "Komodo wysłało odpowiedź, której T3 nie umie odczytać.",
+  "c16fa63bbdc6b676": ["Wdrożyć ponownie ", ["stack"], "?"],
+  "9b6ec6a3447d8586": [
+    "Każda usługa w stosie uruchomi się ponownie z najnowszego commita na ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": ["Nie udało się ponownie wdrożyć ", ["stack"]],
   "d443708b32a97b99": "Wszystko",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Wdrożenia",
   "15d447a72a570281": "Odśwież repozytorium",
   "01ba410297ede7dd": "Sekcje repozytorium",
   "d5e79f0777147061": "Filtruj repozytorium",
@@ -17198,6 +17229,7 @@
   "4b8fd7bcb686f17e": "Brak otwartych wątków.",
   "111a4167e43e7a12": "Brak otwartych pull requestów.",
   "48b6a2e7dccfb662": "Brak uruchomień potoku.",
+  "dabbef169799cf3e": "Żaden stos Komodo nie wdraża tego repozytorium.",
   "aeea1dab48443892": "Brak otwartych zgłoszeń.",
   "e614ad68191f0238": "Zakończone wątki",
   "bf04fecc004b4358": "Brak zakończonych wątków.",
@@ -17206,6 +17238,9 @@
   "61de31c970e377fb": "Autor",
   "4ca6604763ab9ec4": "Przypisany",
   "4e11749d477daa23": "Uruchomił",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Pamięć",
+  "227c63e074be5510": "Wdrożono",
   "4beca993956cc147": "Zaktualizowano",
   "a64bf8a49e0b84ca": "Pracuje",
   "9842880493c5d4b3": "Czeka",
@@ -18528,9 +18563,7 @@
   "3eb589386105b027": "Aktywne procesy",
   "0f76b72a688bd2b0": "Odśwież diagnostykę procesów",
   "f12e33ac6932d443": "Procesy potomne",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "Całkowite CPU wszystkich aktywnych procesów potomnych bieżącego procesu serwera. Shell pulpitu i pozostałe procesy nadrzędne nie są uwzględniane.",
-  "9a7160012020a576": "Pamięć",
   "63bef48529d7bdb4": "Całkowita pamięć rezydentna wszystkich aktywnych procesów potomnych bieżącego procesu serwera. Shell pulpitu i pozostałe procesy nadrzędne nie są uwzględniane.",
   "7497c00d5a23b600": "PID serwera",
   "a62a2e067932d7f9": "Ładowanie aktywnych procesów...",
@@ -19280,6 +19313,15 @@
   "d3866ead082d14e5": "Dodaj skrót klawiszowy",
   "d4345c90894a3220": "Otwórz keybindings.json",
   "e56a8d51219efaa0": "Żaden skrót nie pasuje do Twojego wyszukiwania.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Pokazuje na stronie repozytorium stosy wdrażane przez każdy projekt. Zapisywane tylko na tym urządzeniu; Komodo musi zezwalać na pochodzenie tej aplikacji.",
+  "85a52700c61c0ced": "Adres",
+  "11d71cd6410a59ae": "Adres Komodo",
+  "76b730611c878302": "Klucz API Komodo",
+  "ee19f422fb7dc566": "Sekret API",
+  "22503dd4f71d660d": "Sekret API Komodo",
+  "273d549ca8783ea3": "Zezwól na ponowne wdrożenie",
+  "987f92942faa6c41": "Pokazuje przycisk ponownego wdrożenia przy każdym stosie. Klucz potrzebuje wtedy dostępu do wykonywania.",
   "30744965b7824336": "Wyłączone",
   "67b629d0f2dcabdb": "Kiedy o to poproszę",
   "7649181bd2173f19": "Automatyczne",

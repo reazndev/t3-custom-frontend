@@ -31,15 +31,17 @@ import { Button } from "../ui/button";
  * Fixed widths, so the section header can label each right-hand column above its cells. A narrow
  * section, such as one in the split pane, drops the diff size to leave the title room.
  */
-const COLUMN = {
+export const COLUMN = {
   status: "w-20",
   changes: "hidden w-24 justify-end @xl/section:flex",
   checks: "w-20",
   person: "w-14 justify-end",
   comments: "w-10",
+  behind: "w-20",
+  load: "w-28 justify-end",
 } as const;
 
-export type RepoColumns = "threads" | "pullRequests" | "issues" | "pipelines";
+export type RepoColumns = "threads" | "pullRequests" | "issues" | "pipelines" | "deployments";
 
 function useColumnLabels(columns: RepoColumns) {
   const gt = useGT();
@@ -60,6 +62,12 @@ function useColumnLabels(columns: RepoColumns) {
       ];
     case "pipelines":
       return [status, { width: COLUMN.person, label: gt`Started by` }];
+    case "deployments":
+      return [
+        { width: COLUMN.behind, label: gt`Behind` },
+        { width: COLUMN.load, label: gt`CPU` },
+        { width: COLUMN.load, label: gt`Memory` },
+      ];
   }
 }
 
@@ -74,13 +82,19 @@ function ColumnLabels(props: { readonly columns: RepoColumns }) {
     >
       <span className="flex items-center gap-4">
         {labels.map((column) => (
-          <span key={column.width} className={cn("flex shrink-0", column.width)}>
+          <span
+            key={`${column.width}:${column.label}`}
+            className={cn("flex shrink-0", column.width)}
+          >
             {column.label}
           </span>
         ))}
       </span>
-      <span className="w-14 shrink-0 text-right">{gt`Updated`}</span>
+      <span className="w-14 shrink-0 text-right">
+        {props.columns === "deployments" ? gt`Deployed` : gt`Updated`}
+      </span>
       {props.columns === "pipelines" ? <span className="w-6 shrink-0" /> : null}
+      {props.columns === "deployments" ? <span className="w-12 shrink-0" /> : null}
     </span>
   );
 }
@@ -195,11 +209,11 @@ function LabelChips(props: {
   );
 }
 
-function MetaSeparator() {
+export function MetaSeparator() {
   return <span aria-hidden>·</span>;
 }
 
-function Branch(props: { readonly name: string }) {
+export function Branch(props: { readonly name: string }) {
   return <span className="min-w-0 truncate font-mono">{props.name}</span>;
 }
 

@@ -15663,8 +15663,37 @@
     ]
   ],
   "095a31bac63ac346": "Unable to update the thread pull request",
+  "80fa3742539617b7": "Behind",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " service"],
+        "other": [["count"], " services"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "Open in Komodo",
+  "24f87e3c70b9d892": "Redeploy stack",
+  "b022c6c292adc79b": [
+    "Could not reach Komodo at ",
+    ["url"],
+    ". Check the address, and that Komodo allows this app's origin."
+  ],
+  "a3b3297b9c0cc0cb": "Komodo refused the API key.",
+  "829541d7dccd4916": ["Komodo answered HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "Komodo sent an answer T3 could not read.",
+  "c16fa63bbdc6b676": ["Redeploy ", ["stack"], "?"],
+  "9b6ec6a3447d8586": [
+    "Every service in the stack restarts from the latest commit on ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": ["Could not redeploy ", ["stack"]],
   "d443708b32a97b99": "All",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Deployments",
   "15d447a72a570281": "Refresh repository",
   "01ba410297ede7dd": "Repository sections",
   "d5e79f0777147061": "Filter repository",
@@ -15673,6 +15702,7 @@
   "4b8fd7bcb686f17e": "No open threads.",
   "111a4167e43e7a12": "No open pull requests.",
   "48b6a2e7dccfb662": "No pipeline runs.",
+  "dabbef169799cf3e": "No Komodo stacks deploy this repository.",
   "aeea1dab48443892": "No open issues.",
   "e614ad68191f0238": "Finished threads",
   "bf04fecc004b4358": "No finished threads.",
@@ -15681,6 +15711,9 @@
   "61de31c970e377fb": "Author",
   "4ca6604763ab9ec4": "Assignee",
   "4e11749d477daa23": "Started by",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Memory",
+  "227c63e074be5510": "Deployed",
   "4beca993956cc147": "Updated",
   "a64bf8a49e0b84ca": "Working",
   "9842880493c5d4b3": "Waiting",
@@ -16939,9 +16972,7 @@
   "3eb589386105b027": "Live Processes",
   "0f76b72a688bd2b0": "Refresh process diagnostics",
   "f12e33ac6932d443": "Child Processes",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "Total CPU across live child processes of the current server process. The desktop shell and other parent processes are not included.",
-  "9a7160012020a576": "Memory",
   "63bef48529d7bdb4": "Total resident memory across live child processes of the current server process. The desktop shell and other parent processes are not included.",
   "7497c00d5a23b600": "Server PID",
   "a62a2e067932d7f9": "Loading live processes...",
@@ -17655,6 +17686,15 @@
   "d3866ead082d14e5": "Add keybinding",
   "d4345c90894a3220": "Open keybindings.json",
   "e56a8d51219efaa0": "No keybindings match your search.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Shows the stacks each project deploys on its repository page. Saved on this device only; Komodo must allow this app's origin.",
+  "85a52700c61c0ced": "Address",
+  "11d71cd6410a59ae": "Komodo address",
+  "76b730611c878302": "Komodo API key",
+  "ee19f422fb7dc566": "API secret",
+  "22503dd4f71d660d": "Komodo API secret",
+  "273d549ca8783ea3": "Allow redeploy",
+  "987f92942faa6c41": "Shows a redeploy button on each stack. The key then needs execute access.",
   "30744965b7824336": "Off",
   "67b629d0f2dcabdb": "When I ask",
   "7649181bd2173f19": "Automatic",

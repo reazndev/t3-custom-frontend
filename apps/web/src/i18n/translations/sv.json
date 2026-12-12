@@ -15786,8 +15786,37 @@
     ]
   ],
   "095a31bac63ac346": "Det gick inte att uppdatera trådens pull request",
+  "80fa3742539617b7": "Ligger efter",
+  "c02b17f7f0e89622": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tjänst"],
+        "other": [["count"], " tjänster"]
+      }
+    ]
+  ],
+  "9a8e926251f34002": "Öppna i Komodo",
+  "24f87e3c70b9d892": "Driftsätt stacken igen",
+  "b022c6c292adc79b": [
+    "Kunde inte nå Komodo på ",
+    ["url"],
+    ". Kontrollera adressen och att Komodo tillåter appens ursprung."
+  ],
+  "a3b3297b9c0cc0cb": "Komodo nekade API-nyckeln.",
+  "829541d7dccd4916": ["Komodo svarade HTTP ", ["status"], "."],
+  "cf3e0b64dd694cdd": "Komodo skickade ett svar som T3 inte kan läsa.",
+  "c16fa63bbdc6b676": ["Driftsätta ", ["stack"], " igen?"],
+  "9b6ec6a3447d8586": [
+    "Alla tjänster i stacken startar om från den senaste committen på ",
+    ["branch"],
+    "."
+  ],
+  "4f14dd8e378b4ee8": ["Kunde inte driftsätta ", ["stack"], " igen"],
   "d443708b32a97b99": "Alla",
   "05b4ca8e7a85cc71": "CI/CD",
+  "3523f13cff5c5356": "Driftsättningar",
   "15d447a72a570281": "Uppdatera repo",
   "01ba410297ede7dd": "Repo-avsnitt",
   "d5e79f0777147061": "Filtrera repo",
@@ -15796,6 +15825,7 @@
   "4b8fd7bcb686f17e": "Inga öppna trådar.",
   "111a4167e43e7a12": "Inga öppna pull requests.",
   "48b6a2e7dccfb662": "Inga pipelinekörningar.",
+  "dabbef169799cf3e": "Inga Komodo-stackar driftsätter det här repot.",
   "aeea1dab48443892": "Inga öppna ärenden.",
   "e614ad68191f0238": "Avslutade trådar",
   "bf04fecc004b4358": "Inga avslutade trådar.",
@@ -15804,6 +15834,9 @@
   "61de31c970e377fb": "Författare",
   "4ca6604763ab9ec4": "Tilldelad",
   "4e11749d477daa23": "Startad av",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "Minne",
+  "227c63e074be5510": "Driftsatt",
   "4beca993956cc147": "Uppdaterad",
   "a64bf8a49e0b84ca": "Arbetar",
   "9842880493c5d4b3": "Väntar",
@@ -17054,9 +17087,7 @@
   "3eb589386105b027": "Aktiva processer",
   "0f76b72a688bd2b0": "Uppdatera processdiagnostik",
   "f12e33ac6932d443": "Underordnade processer",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "Total CPU för aktiva underordnade processer till den aktuella serverprocessen. Skrivbordsskalet och andra överordnade processer ingår inte.",
-  "9a7160012020a576": "Minne",
   "63bef48529d7bdb4": "Totalt residentminne för aktiva underordnade processer till den aktuella serverprocessen. Skrivbordsskalet och andra överordnade processer ingår inte.",
   "7497c00d5a23b600": "Serverns PID",
   "a62a2e067932d7f9": "Läser in aktiva processer...",
@@ -17764,6 +17795,15 @@
   "d3866ead082d14e5": "Lägg till kortkommando",
   "d4345c90894a3220": "Öppna keybindings.json",
   "e56a8d51219efaa0": "Inga kortkommandon matchar sökningen.",
+  "f7d5c12a769f596f": "Komodo",
+  "453ab0e37bc33dd0": "Visar stackarna som varje projekt driftsätter på repositorysidan. Sparas bara på den här enheten; Komodo måste tillåta appens ursprung.",
+  "85a52700c61c0ced": "Adress",
+  "11d71cd6410a59ae": "Komodo-adress",
+  "76b730611c878302": "Komodo API-nyckel",
+  "ee19f422fb7dc566": "API-hemlighet",
+  "22503dd4f71d660d": "Komodo API-hemlighet",
+  "273d549ca8783ea3": "Tillåt ny driftsättning",
+  "987f92942faa6c41": "Visar en knapp för ny driftsättning på varje stack. Nyckeln behöver då körbehörighet.",
   "30744965b7824336": "Av",
   "67b629d0f2dcabdb": "När jag ber om det",
   "7649181bd2173f19": "Automatisk",

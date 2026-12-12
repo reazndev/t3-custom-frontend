@@ -5,6 +5,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
+import * as Schema from "effect/Schema";
 import { use, type ReactNode } from "react";
 
 import {
@@ -24,6 +25,18 @@ import {
   usePullRequestListStats,
 } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import {
+  type DeploymentStack,
+  EMPTY_KOMODO_CONFIG,
+  isKomodoConfigured,
+  KOMODO_STORAGE_KEY,
+  KomodoConfig,
+  KomodoError,
+  komodoStacksAtom,
+  komodoStacksKey,
+  redeployKomodoStack,
+} from "~/lib/komodo";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
@@ -38,6 +51,8 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
 import { SplitPanePageContext } from "../splitPanePage";
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
+import { toastManager } from "../ui/toast";
+import { DeploymentStackRows } from "./DeploymentRows";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   RepoIssueRow,
@@ -57,6 +72,7 @@ import {
 } from "./repoSearch.logic";
 
 const LIST_LIMIT = 50;
+const isKomodoError = Schema.is(KomodoError);
 
 /** One project at a glance: its open threads, pull requests, issues, and finished threads. */
 export function RepoPage() {
@@ -214,11 +230,54 @@ function RepoView(props: {
   );
   const rerunPipelineRun = useAtomCommand(pullRequestEnvironment.rerunPipelineRun);
 
-  const refreshing = pullRequestList.isPending || issueList.isPending || pipelineQuery.isPending;
+  const [komodo] = useLocalStorage(KOMODO_STORAGE_KEY, EMPTY_KOMODO_CONFIG, KomodoConfig);
+  const repositoryKey = project.repositoryIdentity?.canonicalKey ?? null;
+  // Hidden until Komodo is set up on this device, and for a project with no repository.
+  const deploymentsShown = isKomodoConfigured(komodo) && repositoryKey !== null;
+  const deploymentQuery = useEnvironmentQuery(
+    deploymentsShown ? komodoStacksAtom(komodoStacksKey(komodo, repositoryKey)) : null,
+    resolve,
+  );
+  const komodoErrorText = (failure: unknown) => {
+    const error = isKomodoError(failure) ? failure : new KomodoError({ reason: "invalid" });
+    return error.reason === "unreachable"
+      ? gt`Could not reach Komodo at ${{ url: komodo.url }}. Check the address, and that Komodo allows this app's origin.`
+      : error.reason === "refused"
+        ? gt`Komodo refused the API key.`
+        : error.reason === "status"
+          ? gt`Komodo answered HTTP ${{ status: error.status ?? 0 }}.`
+          : gt`Komodo sent an answer T3 could not read.`;
+  };
+  const stacks = (deploymentQuery.data ?? []).filter((stack) =>
+    matchesRepoFilter(query, [stack.name, stack.branch, ...stack.services.map((s) => s.name)]),
+  );
+  const confirmRedeploy = async (stack: DeploymentStack) => {
+    if (repositoryKey === null) return;
+    const confirmed = await readLocalApi()?.dialogs.confirm(
+      [
+        gt`Redeploy ${{ stack: stack.name }}?`,
+        gt`Every service in the stack restarts from the latest commit on ${{ branch: stack.branch }}.`,
+      ].join("\n"),
+    );
+    if (!confirmed) return;
+    try {
+      await redeployKomodoStack(komodo, repositoryKey, stack.id);
+      deploymentQuery.refresh();
+    } catch {
+      toastManager.add({ type: "error", title: gt`Could not redeploy ${{ stack: stack.name }}` });
+    }
+  };
+
+  const refreshing =
+    pullRequestList.isPending ||
+    issueList.isPending ||
+    pipelineQuery.isPending ||
+    deploymentQuery.isPending;
   const refresh = () => {
     pullRequestList.refresh();
     issueList.refresh();
     pipelineQuery.refresh();
+    deploymentQuery.refresh();
   };
 
   const openThread = (thread: EnvironmentThreadShell) =>
@@ -246,6 +305,7 @@ function RepoView(props: {
     threads: openThreads.length + finishedThreads.length,
     "pull-requests": pullRequestsSupported ? pullRequests.length : null,
     pipelines: pullRequestsSupported ? pipelineRuns.length : null,
+    deployments: deploymentsShown ? stacks.length : null,
     issues: issuesSupported ? issues.length : null,
   };
   const tabLabels: Record<RepoTab, string> = {
@@ -253,6 +313,7 @@ function RepoView(props: {
     threads: gt`Threads`,
     "pull-requests": gt`Pull requests`,
     pipelines: gt`CI/CD`,
+    deployments: gt`Deployments`,
     issues: gt`Issues`,
   };
   const listPlaceholder = (
@@ -425,6 +486,29 @@ function RepoView(props: {
               }
             />
           ))}
+        </RepoSection>
+      ) : null}
+
+      {deploymentsShown && shows("deployments") ? (
+        <RepoSection
+          title={gt`Deployments`}
+          columns="deployments"
+          count={stacks.length}
+          placeholder={listPlaceholder(
+            {
+              isPending: deploymentQuery.isPending,
+              error: deploymentQuery.failure ? komodoErrorText(deploymentQuery.failure) : null,
+            },
+            stacks.length,
+            deploymentQuery.refresh,
+            gt`No Komodo stacks deploy this repository.`,
+          )}
+        >
+          <DeploymentStackRows
+            stacks={stacks}
+            onOpen={(stack) => void ensureLocalApi().shell.openExternal(stack.url)}
+            onRedeploy={komodo.allowRedeploy ? (stack) => void confirmRedeploy(stack) : undefined}
+          />
         </RepoSection>
       ) : null}
 
