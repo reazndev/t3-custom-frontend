@@ -8,33 +8,29 @@ import {
   type KeyboardEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import {
-  ArchiveIcon,
-  FlaskConicalIcon,
-  BotIcon,
-  PlugIcon,
-  createLucideIcon,
-  CalendarClockIcon,
-  FileDiffIcon,
-  FolderTreeIcon,
-  GitBranchIcon,
-  GlobeIcon,
-  InfoIcon,
-  MessageSquareTextIcon,
-  MessagesSquareIcon,
-  PanelsTopLeftIcon,
-  KeyboardIcon,
-  KeyRoundIcon,
-  MicIcon,
-  PaletteIcon,
-  SearchIcon,
-  ServerIcon,
-  Settings2Icon,
-  ShieldCheckIcon,
-  SmartphoneIcon,
-  WrenchIcon,
-  XIcon,
-} from "lucide-react";
+import { SearchIcon, XIcon, type IconNode } from "lucide-react";
+import { __iconNode as archive } from "lucide-react/dist/esm/icons/archive.js";
+import { __iconNode as flask } from "lucide-react/dist/esm/icons/flask-conical.js";
+import { __iconNode as bot } from "lucide-react/dist/esm/icons/bot.js";
+import { __iconNode as plug } from "lucide-react/dist/esm/icons/plug.js";
+import { __iconNode as calendarClock } from "lucide-react/dist/esm/icons/calendar-clock.js";
+import { __iconNode as fileDiff } from "lucide-react/dist/esm/icons/file-diff.js";
+import { __iconNode as folderTree } from "lucide-react/dist/esm/icons/folder-tree.js";
+import { __iconNode as gitBranch } from "lucide-react/dist/esm/icons/git-branch.js";
+import { __iconNode as globe } from "lucide-react/dist/esm/icons/globe.js";
+import { __iconNode as info } from "lucide-react/dist/esm/icons/info.js";
+import { __iconNode as messageSquareText } from "lucide-react/dist/esm/icons/message-square-text.js";
+import { __iconNode as messagesSquare } from "lucide-react/dist/esm/icons/messages-square.js";
+import { __iconNode as panelsTopLeft } from "lucide-react/dist/esm/icons/panels-top-left.js";
+import { __iconNode as keyboard } from "lucide-react/dist/esm/icons/keyboard.js";
+import { __iconNode as keyRound } from "lucide-react/dist/esm/icons/key-round.js";
+import { __iconNode as mic } from "lucide-react/dist/esm/icons/mic.js";
+import { __iconNode as palette } from "lucide-react/dist/esm/icons/palette.js";
+import { __iconNode as server } from "lucide-react/dist/esm/icons/server.js";
+import { __iconNode as settings2 } from "lucide-react/dist/esm/icons/settings-2.js";
+import { __iconNode as shieldCheck } from "lucide-react/dist/esm/icons/shield-check.js";
+import { __iconNode as smartphone } from "lucide-react/dist/esm/icons/smartphone.js";
+import { __iconNode as wrench } from "lucide-react/dist/esm/icons/wrench.js";
 import { resolveEventKeys } from "@t3tools/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
@@ -71,8 +67,9 @@ import {
 } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { duotoneIcon } from "../icons/duotoneIcon";
 
-const SnapShotIcon = createLucideIcon("snap-shot", [
+const snapShot: IconNode = [
   [
     "path",
     {
@@ -82,7 +79,7 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
   ],
   ["rect", { width: "10", height: "8", x: "7", y: "8", rx: "2", key: "window" }],
   ["circle", { cx: "12", cy: "12", r: "1.5", key: "lens" }],
-]);
+];
 
 const T3ConnectSidebarSignIn = lazy(() =>
   import("../clerk/T3ConnectSidebarSignIn").then((module) => ({
@@ -95,33 +92,36 @@ const T3ConnectSidebarAvatar = lazy(() =>
   })),
 );
 
+const WrenchSymbol = duotoneIcon(wrench, []);
+
+// Indices pick each icon's back parts: the container or secondary piece of the object.
 const SETTINGS_SECTION_ICONS: Readonly<
   Record<SettingsPath, ComponentType<{ className?: string }>>
 > = {
-  "/settings/general": Settings2Icon,
-  "/settings/diagnostics": WrenchIcon,
-  "/settings/voice": MicIcon,
-  "/settings/appearance": PaletteIcon,
-  "/settings/chat": MessageSquareTextIcon,
-  "/settings/diffs": FileDiffIcon,
-  "/settings/projects": PanelsTopLeftIcon,
-  "/settings/keybindings": KeyboardIcon,
-  "/settings/snap-shot": SnapShotIcon,
-  "/settings/providers": BotIcon,
-  "/settings/tools": PlugIcon,
-  "/settings/threads": MessagesSquareIcon,
-  "/settings/browser": GlobeIcon,
-  "/settings/devices": SmartphoneIcon,
-  "/settings/scheduled-tasks": CalendarClockIcon,
-  "/settings/source-control": GitBranchIcon,
-  "/settings/worktrees": FolderTreeIcon,
-  "/settings/connections": ServerIcon,
-  "/settings/access": ShieldCheckIcon,
-  "/settings/secrets": KeyRoundIcon,
-  "/settings/maintenance": WrenchIcon,
-  "/settings/labs": FlaskConicalIcon,
-  "/settings/about": InfoIcon,
-  "/settings/archived": ArchiveIcon,
+  "/settings/general": duotoneIcon(settings2, [0, 1]),
+  "/settings/diagnostics": WrenchSymbol,
+  "/settings/voice": duotoneIcon(mic, [0, 1]),
+  "/settings/appearance": duotoneIcon(palette, [0]),
+  "/settings/chat": duotoneIcon(messageSquareText, [0]),
+  "/settings/diffs": duotoneIcon(fileDiff, [0]),
+  "/settings/projects": duotoneIcon(panelsTopLeft, [0]),
+  "/settings/keybindings": duotoneIcon(keyboard, [8]),
+  "/settings/snap-shot": duotoneIcon(snapShot, [0]),
+  "/settings/providers": duotoneIcon(bot, [1]),
+  "/settings/tools": duotoneIcon(plug, [0, 1, 3]),
+  "/settings/threads": duotoneIcon(messagesSquare, [0]),
+  "/settings/browser": duotoneIcon(globe, [0]),
+  "/settings/devices": duotoneIcon(smartphone, [0]),
+  "/settings/scheduled-tasks": duotoneIcon(calendarClock, [1, 2, 3, 4]),
+  "/settings/source-control": duotoneIcon(gitBranch, [0]),
+  "/settings/worktrees": duotoneIcon(folderTree, [2, 3]),
+  "/settings/connections": duotoneIcon(server, [0, 1]),
+  "/settings/access": duotoneIcon(shieldCheck, [0]),
+  "/settings/secrets": duotoneIcon(keyRound, [0]),
+  "/settings/maintenance": WrenchSymbol,
+  "/settings/labs": duotoneIcon(flask, [0, 2]),
+  "/settings/about": duotoneIcon(info, [0]),
+  "/settings/archived": duotoneIcon(archive, [1]),
 };
 
 // Detail pages without a nav entry highlight the page that links to them.
