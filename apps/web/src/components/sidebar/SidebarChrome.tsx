@@ -46,6 +46,8 @@ import { __iconNode as settings } from "lucide-react/dist/esm/icons/settings.js"
 import { duotoneIcon } from "../icons/duotoneIcon";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "../ui/preview-card";
+import { SidebarUsagePreview } from "./SidebarUsagePreview";
 
 const ChatSymbol = duotoneIcon(messagesSquare, [0]);
 const PullRequestSymbol = duotoneIcon(gitPullRequestArrow, [1, 3, 4]);
@@ -149,30 +151,40 @@ function SidebarUtilityItem({
   isActive = false,
   onClick,
   onContextMenu,
+  preview,
 }: {
   icon: ReactNode;
   label: string;
   isActive?: boolean;
   onClick: () => void;
   onContextMenu?: ((event: MouseEvent) => void) | undefined;
+  /** Hover card shown in place of the label tooltip. */
+  preview?: ReactNode;
 }) {
+  const button = (
+    <SidebarMenuButton
+      aria-label={label}
+      aria-current={isActive ? "page" : undefined}
+      isActive={isActive}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      size="icon"
+    >
+      {icon}
+    </SidebarMenuButton>
+  );
   return (
     <SidebarMenuItem className="shrink-0">
-      <SharedTooltipTrigger
-        render={
-          <SidebarMenuButton
-            aria-label={label}
-            aria-current={isActive ? "page" : undefined}
-            isActive={isActive}
-            onClick={onClick}
-            onContextMenu={onContextMenu}
-            size="icon"
-          >
-            {icon}
-          </SidebarMenuButton>
-        }
-        label={label}
-      />
+      {preview ? (
+        <PreviewCard>
+          <PreviewCardTrigger render={button} delay={250} closeDelay={120} />
+          <PreviewCardPopup side="top" align="end" className="w-80 max-w-[calc(100vw-2rem)]">
+            <div className="p-3">{preview}</div>
+          </PreviewCardPopup>
+        </PreviewCard>
+      ) : (
+        <SharedTooltipTrigger render={button} label={label} />
+      )}
     </SidebarMenuItem>
   );
 }
@@ -289,6 +301,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           label={gt`Usage`}
           isActive={section === "usage"}
           onClick={go(() => navigate({ to: "/usage" }))}
+          preview={isMobile ? undefined : <SidebarUsagePreview />}
         />
       ) : null}
       <SidebarUtilityItem
