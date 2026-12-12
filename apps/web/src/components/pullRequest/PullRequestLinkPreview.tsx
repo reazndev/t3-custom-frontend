@@ -39,6 +39,7 @@ type PullRequestLinkElement = ReactElement<
 
 export function PullRequestLinkPreview({
   link,
+  hover,
   originalUrl,
   target,
   confirmBeforeOpen,
@@ -46,8 +47,13 @@ export function PullRequestLinkPreview({
   onOpenPullRequest,
   onOpenFallback,
   fallback,
-}: {
-  link: PullRequestLinkElement;
+}: (
+  | { link: PullRequestLinkElement; hover?: never }
+  | {
+      link?: never;
+      hover: { anchor: HTMLElement; close: () => void; keepOpen: () => void };
+    }
+) & {
   originalUrl: string;
   target: PullRequestLinkPreviewTarget;
   confirmBeforeOpen?: boolean;
@@ -58,7 +64,8 @@ export function PullRequestLinkPreview({
   fallback?: ReactNode;
 }) {
   const messages = useMessages();
-  const [open, setOpen] = useState(false);
+  const [linkOpen, setOpen] = useState(false);
+  const open = hover !== undefined || linkOpen;
   const previewActionsRef = useRef<PreviewCardPrimitive.Root.Actions | null>(null);
   const [resolvingClick, setResolvingClick] = useState(false);
   const previewQuery = useEnvironmentQuery(
@@ -92,7 +99,7 @@ export function PullRequestLinkPreview({
     reportDefect: false,
   });
   const trigger =
-    confirmBeforeOpen === true
+    link && confirmBeforeOpen === true
       ? cloneElement(link, {
           onClick: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -132,22 +139,37 @@ export function PullRequestLinkPreview({
   const createdAt = preview === null ? null : <RelativeTime timestamp={preview.createdAt} />;
 
   return (
-    <PreviewCard open={open} onOpenChange={setOpen} actionsRef={previewActionsRef}>
-      <Tooltip
-        open={showUrlTooltip}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen && !showCard) previewActionsRef.current?.close();
-        }}
-      >
-        <PreviewCardTrigger
-          render={<TooltipTrigger render={trigger} />}
-          delay={350}
-          closeDelay={120}
-        />
-        <TooltipPopup side="top">{originalUrl}</TooltipPopup>
-      </Tooltip>
+    <PreviewCard
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && hover) hover.close();
+        else setOpen(next);
+      }}
+      actionsRef={previewActionsRef}
+    >
+      {trigger ? (
+        <Tooltip
+          open={showUrlTooltip}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen && !showCard) previewActionsRef.current?.close();
+          }}
+        >
+          <PreviewCardTrigger
+            render={<TooltipTrigger render={trigger} />}
+            delay={350}
+            closeDelay={120}
+          />
+          <TooltipPopup side="top">{originalUrl}</TooltipPopup>
+        </Tooltip>
+      ) : null}
       {showCard ? (
-        <PreviewCardPopup align="center" className="w-80 max-w-[calc(100vw-2rem)]">
+        <PreviewCardPopup
+          anchor={hover?.anchor}
+          onPointerEnter={hover?.keepOpen}
+          onPointerLeave={hover?.close}
+          align="center"
+          className="w-80 max-w-[calc(100vw-2rem)]"
+        >
           <div className="p-3">
             {card === null ? (
               fallback
