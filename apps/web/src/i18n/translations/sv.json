@@ -14323,7 +14323,8 @@
     ["number"],
     " på värden"
   ],
-  "02f1d50d9fd962cd": ["Öppna repot ", ["repository"]],
+  "c787133a6ad17862": ["Visa ", ["repository"], " i T3 Code"],
+  "e274b15943749109": ["Öppna ", ["repository"], " i webbläsaren"],
   "2b55951478b71805": "Tillbaka till pull requests",
   "48338ee42b00c5bc": "tar emot ändringar från",
   "552cd1d8b82c5688": "Flikar för pull request",

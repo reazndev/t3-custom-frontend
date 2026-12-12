@@ -14394,7 +14394,8 @@
     ["number"],
     " en el host"
   ],
-  "02f1d50d9fd962cd": ["Abrir el repositorio ", ["repository"]],
+  "c787133a6ad17862": ["Mostrar ", ["repository"], " en T3 Code"],
+  "e274b15943749109": ["Abrir ", ["repository"], " en el navegador"],
   "2b55951478b71805": "Volver a las pull requests",
   "48338ee42b00c5bc": "recibe cambios de",
   "552cd1d8b82c5688": "Pestañas de la pull request",

@@ -14195,7 +14195,8 @@
     ["number"],
     " on host"
   ],
-  "02f1d50d9fd962cd": ["Open ", ["repository"], " repository"],
+  "c787133a6ad17862": ["Show ", ["repository"], " in T3 Code"],
+  "e274b15943749109": ["Open ", ["repository"], " in the browser"],
   "2b55951478b71805": "Back to pull requests",
   "48338ee42b00c5bc": "receives changes from",
   "552cd1d8b82c5688": "Pull request tabs",

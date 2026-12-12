@@ -112,6 +112,77 @@ function NumberLink({
 }
 
 /**
+ * The repository name opens its page in T3 Code when the pull request belongs to a project, with an
+ * icon beside it for the host. Without a project the name itself opens the host.
+ */
+function RepositoryLink({
+  detail,
+  threadRef,
+  repositoryUrl,
+  onOpenRepository,
+  focusable,
+  className,
+}: {
+  detail: CrumbsPullRequest;
+  threadRef: ScopedThreadRef | null;
+  repositoryUrl: string | null;
+  onOpenRepository: (() => void) | null;
+  focusable: boolean;
+  className: string;
+}) {
+  const gt = useGT();
+  const openLink = useOpenLink(threadRef);
+  const openOnHost = (event: ReactMouseEvent) => {
+    if (repositoryUrl) void openLink(repositoryUrl, { event }).catch(console.error);
+  };
+  const repository = detail.repository;
+  if (!onOpenRepository && !repositoryUrl) {
+    return <span className={className}>{repository}</span>;
+  }
+  const tabIndex = focusable ? {} : { tabIndex: -1 };
+  const hostLabel = openOnHostLabel(sourceControlClients.get(detail.provider));
+  return (
+    <>
+      <SharedTooltipTrigger
+        render={
+          <button
+            type="button"
+            {...tabIndex}
+            onClick={(event) => (onOpenRepository ? onOpenRepository() : openOnHost(event))}
+            onAuxClick={(event) => {
+              if (event.button === 1) openOnHost(event);
+            }}
+            className={cn(
+              "cursor-pointer underline-offset-2 hover:text-foreground hover:underline",
+              className,
+            )}
+          >
+            {repository}
+          </button>
+        }
+        label={onOpenRepository ? gt`Show ${{ repository }} in T3 Code` : hostLabel}
+      />
+      {onOpenRepository && repositoryUrl ? (
+        <SharedTooltipTrigger
+          render={
+            <button
+              type="button"
+              {...tabIndex}
+              onClick={openOnHost}
+              aria-label={gt`Open ${{ repository }} in the browser`}
+              className="inline-flex shrink-0 cursor-pointer items-center text-muted-foreground/70 hover:text-foreground"
+            >
+              <ExternalLinkIcon aria-hidden className="size-2.5" />
+            </button>
+          }
+          label={hostLabel}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
  * The repository and number above the title, swapped for the number and title once the reader has
  * scrolled the title away.
  */
@@ -123,6 +194,7 @@ export function PullRequestDetailCrumbs({
   repositoryUrl,
   openOnHostText,
   onBack,
+  onOpenRepository,
 }: {
   detail: CrumbsPullRequest | null;
   threadRef: ScopedThreadRef | null;
@@ -131,9 +203,8 @@ export function PullRequestDetailCrumbs({
   repositoryUrl: string | null;
   openOnHostText: string;
   onBack: (() => void) | undefined;
+  onOpenRepository: (() => void) | null;
 }) {
-  const gt = useGT();
-  const openLink = useOpenLink(threadRef);
   const ready = detail !== null && toneClassName !== null;
   return (
     <div className="pl-4 grid h-7 min-w-0 items-center overflow-hidden">
@@ -151,33 +222,13 @@ export function PullRequestDetailCrumbs({
         {ready ? (
           <>
             {onBack ? <BackButton onBack={onBack} focusable /> : null}
-            <SharedTooltipTrigger
-              render={
-                repositoryUrl ? (
-                  <button
-                    type="button"
-                    onClick={(event) =>
-                      void openLink(repositoryUrl, { event }).catch(console.error)
-                    }
-                    onAuxClick={(event) => {
-                      if (event.button === 1)
-                        void openLink(repositoryUrl, { event }).catch(console.error);
-                    }}
-                    className="min-w-0 cursor-pointer truncate text-left font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                  >
-                    {detail.repository}
-                  </button>
-                ) : (
-                  <span className="min-w-0 truncate font-medium text-muted-foreground">
-                    {detail.repository}
-                  </span>
-                )
-              }
-              label={
-                repositoryUrl
-                  ? gt`Open ${{ repository: detail.repository }} repository`
-                  : detail.repository
-              }
+            <RepositoryLink
+              detail={detail}
+              threadRef={threadRef}
+              repositoryUrl={repositoryUrl}
+              onOpenRepository={onOpenRepository}
+              focusable
+              className="min-w-0 truncate text-left font-medium text-muted-foreground"
             />
             <NumberLink
               detail={detail}
@@ -234,35 +285,29 @@ export function PullRequestPageCrumbs({
   toneClassName,
   repositoryUrl,
   openOnHostText,
+  onOpenRepository,
   icon,
   children,
 }: {
   detail: CrumbsPullRequest;
+  onOpenRepository: (() => void) | null;
   icon?: ReactNode;
   toneClassName: string;
   repositoryUrl: string | null;
   openOnHostText: string;
   children?: ReactNode;
 }) {
-  const gt = useGT();
-  const openLink = useOpenLink(null);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
       {icon}
-      {repositoryUrl ? (
-        <button
-          type="button"
-          onClick={(event) => void openLink(repositoryUrl, { event }).catch(console.error)}
-          aria-label={gt`Open ${{ repository: detail.repository }} repository`}
-          className="max-w-48 shrink-0 cursor-pointer truncate text-muted-foreground hover:text-foreground [-webkit-app-region:no-drag]"
-        >
-          {detail.repository}
-        </button>
-      ) : (
-        <span className="max-w-48 shrink-0 truncate text-muted-foreground">
-          {detail.repository}
-        </span>
-      )}
+      <RepositoryLink
+        detail={detail}
+        threadRef={null}
+        repositoryUrl={repositoryUrl}
+        onOpenRepository={onOpenRepository}
+        focusable
+        className="max-w-48 shrink-0 truncate text-muted-foreground [-webkit-app-region:no-drag]"
+      />
       <ChevronRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground/60" />
       <span className="flex shrink-0 [-webkit-app-region:no-drag]">
         <NumberLink
