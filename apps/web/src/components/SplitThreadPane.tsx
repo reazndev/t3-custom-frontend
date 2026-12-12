@@ -29,6 +29,7 @@ import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { SubagentPaneHeader } from "./chat/SideThreadPane";
+import { trackPointerDrag } from "./pointerDrag";
 import { SplitPagePane } from "./SplitPagePane";
 import { SidebarInset } from "./ui/sidebar";
 import { useSwapSplitPane } from "./useSwapSplitPane";
@@ -174,20 +175,8 @@ export function SplitPaneLayout(props: {
   const startResize = (event: PointerEvent<HTMLDivElement>) => {
     const row = rowRef.current;
     if (row === null) return;
-    event.preventDefault();
-    const handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
     const bounds = row.getBoundingClientRect();
-    const move = (moveEvent: globalThis.PointerEvent) =>
-      resizeSplitPane((bounds.right - moveEvent.clientX) / bounds.width);
-    const stop = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", stop);
-      handle.removeEventListener("pointercancel", stop);
-    };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", stop);
-    handle.addEventListener("pointercancel", stop);
+    trackPointerDrag(event, (clientX) => resizeSplitPane((bounds.right - clientX) / bounds.width));
   };
 
   return (

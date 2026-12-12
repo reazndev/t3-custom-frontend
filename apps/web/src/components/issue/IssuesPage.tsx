@@ -53,8 +53,10 @@ import { IssueDetailPanel } from "~/components/issue/IssueDetailPanel";
 import {
   IssueAttentionCard,
   IssueSidebarList,
+  issueTrackerGroupName,
   type IssueRowTarget,
 } from "~/components/issue/IssueSidebarList";
+import { RepoIssueRow, RepoSection, RepoTableFrame } from "~/components/repo/RepoRows";
 import { issuesNeedingAttention } from "~/components/issue/issueAttention.logic";
 import {
   issuePanelReference,
@@ -596,214 +598,277 @@ export function IssuesPage() {
     (project) => !hiddenProjects.has(pullRequestProjectKey(project)),
   );
 
-  const listBody: ReactNode = !issuesSupported ? (
-    <PullRequestsUnavailableState
-      title={gt`Issues unavailable`}
-      error={gt`Update this environment's T3 Code server to browse issues.`}
-    />
-  ) : loading ? (
-    <PullRequestListGhost rows={7} caption={gt`Loading issues…`} />
-  ) : noneAnswered && list.error ? (
-    <PullRequestsUnavailableState
-      error={list.error}
-      onRetry={list.retry}
-      refreshing={list.isPending}
-    />
-  ) : everyProjectHidden ? (
-    <Empty>
-      <EmptyMedia variant="icon">
-        <IssueGlyph.issue />
-      </EmptyMedia>
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>Every project is hidden</T>
-        </EmptyTitle>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" onClick={() => updateSearch({ hideProjects: undefined })}>
-          <T>Show all projects</T>
-        </Button>
-      </EmptyContent>
-    </Empty>
-  ) : groups.length === 0 ? (
-    <Empty>
-      <EmptyMedia variant="icon">
-        <IssueGlyph.issue />
-      </EmptyMedia>
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>No trackers to read</T>
-        </EmptyTitle>
-        <EmptyDescription>
-          <T>Add a project whose remote is on a supported tracker.</T>
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  ) : (
-    <>
-      {list.error ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-surface px-3 py-2 text-xs">
-          <span>
-            <T>
-              <Var>{list.error}</Var> Showing the issues that loaded.
-            </T>
-          </span>
-          <Button size="xs" variant="outline" onClick={list.retry}>
-            <T>Retry</T>
+  const moreFooter = (group: (typeof groups)[number]) =>
+    group.more.map((environmentId) => {
+      const page = held.get(environmentId);
+      const moreFailure = page ? issueMoreFailureForHost(page, group.tracker.host) : null;
+      return (
+        <Fragment key={environmentId}>
+          {moreFailure === null ? null : (
+            <p className="px-2 py-1 text-xs text-destructive">{moreFailure}</p>
+          )}
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            className="self-start"
+            disabled={loadingMore !== null}
+            onClick={() => void loadMore(environmentId, group.tracker.host)}
+          >
+            {loadingMore === `${environmentId} ${group.tracker.host}` ? (
+              <T>Loading…</T>
+            ) : moreFailure === null ? (
+              <T>Load more</T>
+            ) : (
+              <T>Retry</T>
+            )}
           </Button>
-        </div>
-      ) : null}
-      <IssueSidebarList
-        groups={groups}
-        selected={panelListEntry}
-        searching={debouncedQuery.length > 0}
-        onSelect={selectEntry}
-        onIntent={prefetchEntry}
-        footer={(group) =>
-          group.more.map((environmentId) => {
-            const page = held.get(environmentId);
-            const moreFailure = page ? issueMoreFailureForHost(page, group.tracker.host) : null;
-            return (
-              <Fragment key={environmentId}>
-                {moreFailure === null ? null : (
-                  <p className="px-2 py-1 text-xs text-destructive">{moreFailure}</p>
-                )}
-                <Button
-                  size="xs"
-                  variant="ghost-muted"
-                  className="self-start"
-                  disabled={loadingMore !== null}
-                  onClick={() => void loadMore(environmentId, group.tracker.host)}
-                >
-                  {loadingMore === `${environmentId} ${group.tracker.host}` ? (
-                    <T>Loading…</T>
-                  ) : moreFailure === null ? (
-                    <T>Load more</T>
-                  ) : (
-                    <T>Retry</T>
-                  )}
-                </Button>
-              </Fragment>
-            );
+        </Fragment>
+      );
+    });
+  // The sidebar list and the split pane's table share every state but the rows themselves.
+  const renderList = (rows: ReactNode): ReactNode =>
+    !issuesSupported ? (
+      <PullRequestsUnavailableState
+        title={gt`Issues unavailable`}
+        error={gt`Update this environment's T3 Code server to browse issues.`}
+      />
+    ) : loading ? (
+      <PullRequestListGhost rows={7} caption={gt`Loading issues…`} />
+    ) : noneAnswered && list.error ? (
+      <PullRequestsUnavailableState
+        error={list.error}
+        onRetry={list.retry}
+        refreshing={list.isPending}
+      />
+    ) : everyProjectHidden ? (
+      <Empty>
+        <EmptyMedia variant="icon">
+          <IssueGlyph.issue />
+        </EmptyMedia>
+        <EmptyHeader>
+          <EmptyTitle>
+            <T>Every project is hidden</T>
+          </EmptyTitle>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" onClick={() => updateSearch({ hideProjects: undefined })}>
+            <T>Show all projects</T>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    ) : groups.length === 0 ? (
+      <Empty>
+        <EmptyMedia variant="icon">
+          <IssueGlyph.issue />
+        </EmptyMedia>
+        <EmptyHeader>
+          <EmptyTitle>
+            <T>No trackers to read</T>
+          </EmptyTitle>
+          <EmptyDescription>
+            <T>Add a project whose remote is on a supported tracker.</T>
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    ) : (
+      <>
+        {list.error ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-surface px-3 py-2 text-xs">
+            <span>
+              <T>
+                <Var>{list.error}</Var> Showing the issues that loaded.
+              </T>
+            </span>
+            <Button size="xs" variant="outline" onClick={list.retry}>
+              <T>Retry</T>
+            </Button>
+          </div>
+        ) : null}
+        {rows}
+      </>
+    );
+
+  const header = (
+    <>
+      <ProjectScopePicker
+        label={gt`Issue project`}
+        projects={filterProjects}
+        value={visibleProjects.length === 1 ? (visibleProjects[0] ?? null) : null}
+        partial={
+          visibleProjects.length === 1 || visibleProjects.length === filterProjects.length
+            ? undefined
+            : gt`${plural(
+                { count: visibleProjects.length },
+                {
+                  one: part`${{ count: visibleProjects.length }} project`,
+                  other: part`${{ count: visibleProjects.length }} projects`,
+                },
+              )}`
+        }
+        onChange={(project) =>
+          updateSearch({
+            hideProjects:
+              project === null
+                ? undefined
+                : filterProjects
+                    .filter(
+                      (other) => pullRequestProjectKey(other) !== pullRequestProjectKey(project),
+                    )
+                    .map((other) => [other.environmentId, other.id] as const),
           })
         }
       />
+      <span className="min-w-0 flex-1" />
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={gt`Refresh issues`}
+        onClick={list.refresh}
+        disabled={list.isPending}
+        className="[-webkit-app-region:no-drag]"
+      >
+        <RefreshIcon size="md" refreshing={list.isPending} />
+      </Button>
     </>
   );
+  const stateTabs = (
+    <IssueStateTabs value={search.status} onChange={(status) => updateSearch({ status })} />
+  );
+  const listMenus = (
+    <>
+      <SavedViewsMenu
+        compact
+        kind={ISSUE_SAVED_VIEWS}
+        preferences={search}
+        onApply={(view) =>
+          // Explicit clears replace the old list scope; the selected issue stays open.
+          updateSearch({
+            who: view.who,
+            status: view.status,
+            hideProjects: view.hideProjects,
+            host: view.host,
+            q: view.q,
+            label: view.label,
+            assignee: view.assignee,
+            order: view.order,
+          })
+        }
+      />
+      <IssueFiltersMenu
+        sort={search.order ?? "updated"}
+        sortOptions={resolveFilterOptions(SORT_OPTIONS, resolve)}
+        onSort={(order) => updateSearch({ order: order === "created" ? "created" : undefined })}
+        host={search.host ?? ""}
+        hostOptions={hostOptions}
+        onHost={(host) => updateSearch({ host: host || undefined })}
+        state={search.status}
+        stateOptions={resolveFilterOptions(STATE_TABS, resolve)}
+        onState={(status) => updateSearch({ status })}
+        involvement={search.who}
+        involvementOptions={resolveFilterOptions(INVOLVEMENT_TABS, resolve)}
+        onInvolvement={(who) => updateSearch({ who })}
+        scopes={filterScopes}
+        labels={search.label ?? []}
+        onLabels={(label) => updateSearch({ label })}
+        assignee={search.assignee}
+        onAssignee={(assignee) => updateSearch({ assignee })}
+        projects={filterProjects}
+        hiddenProjects={hiddenProjects}
+        onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
+      />
+    </>
+  );
+  const searchInput = (
+    <PullRequestSearchInput
+      value={search.q ?? ""}
+      label={gt`Search issues`}
+      placeholder={gt`Search issues`}
+      busy={(search.q ?? "") !== debouncedQuery || (debouncedQuery.length > 0 && list.isPending)}
+      onChange={(q) => updateSearch({ q: q || undefined })}
+      onSubmit={(q) => updateSearch({ q: q || undefined })}
+    />
+  );
+  const showsDetail = renderedSurface && panelEnvironmentId !== null && rightPanelRef !== null;
+  // With nothing open, the split pane gives the whole width to the list, laid out as a table.
+  if (inSplitPane && !showsDetail) {
+    return (
+      <div
+        {...workspaceAreaProps("issues", 1)}
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+      >
+        <RepoTableFrame
+          header={header}
+          controls={
+            <>
+              {stateTabs}
+              <span className="min-w-0 flex-1" />
+              <div className="w-56">{searchInput}</div>
+              {listMenus}
+            </>
+          }
+        >
+          {renderList(
+            groups.map((group) => (
+              <RepoSection
+                key={issueTrackerKey(group.tracker)}
+                title={issueTrackerGroupName(group.tracker, groups.length)}
+                count={group.rows.length}
+                columns="issues"
+                placeholder={
+                  group.rows.length > 0
+                    ? undefined
+                    : !group.tracker.configured
+                      ? group.tracker.detail === null
+                        ? gt`This tracker cannot be read right now.`
+                        : issueTrackerDetailText(group.tracker.detail, resolve)
+                      : (group.errors[0]?.message ??
+                        (debouncedQuery.length > 0
+                          ? gt`Nothing matches that.`
+                          : gt`No issues under these filters.`))
+                }
+              >
+                {group.rows.map((row) => (
+                  <RepoIssueRow
+                    key={`${row.environmentId}:${issueEntryKey(row)}`}
+                    entry={row}
+                    onOpen={() => selectEntry(row)}
+                  />
+                ))}
+                {group.more.length > 0 ? (
+                  <li className="flex flex-col gap-1 px-3 py-2">{moreFooter(group)}</li>
+                ) : null}
+              </RepoSection>
+            )),
+          )}
+        </RepoTableFrame>
+      </div>
+    );
+  }
 
   return (
     <div
       {...workspaceAreaProps("issues", 1)}
       className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
-      <PageSidebar
-        header={
-          <>
-            <ProjectScopePicker
-              label={gt`Issue project`}
-              projects={filterProjects}
-              value={visibleProjects.length === 1 ? (visibleProjects[0] ?? null) : null}
-              partial={
-                visibleProjects.length === 1 || visibleProjects.length === filterProjects.length
-                  ? undefined
-                  : gt`${plural(
-                      { count: visibleProjects.length },
-                      {
-                        one: part`${{ count: visibleProjects.length }} project`,
-                        other: part`${{ count: visibleProjects.length }} projects`,
-                      },
-                    )}`
-              }
-              onChange={(project) =>
-                updateSearch({
-                  hideProjects:
-                    project === null
-                      ? undefined
-                      : filterProjects
-                          .filter(
-                            (other) =>
-                              pullRequestProjectKey(other) !== pullRequestProjectKey(project),
-                          )
-                          .map((other) => [other.environmentId, other.id] as const),
-                })
-              }
-            />
-            <span className="min-w-0 flex-1" />
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={gt`Refresh issues`}
-              onClick={list.refresh}
-              disabled={list.isPending}
-              className="[-webkit-app-region:no-drag]"
-            >
-              <RefreshIcon size="md" refreshing={list.isPending} />
-            </Button>
-          </>
-        }
-      >
+      <PageSidebar header={header}>
         <SidebarGroup>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1">
-              <IssueStateTabs
-                value={search.status}
-                onChange={(status) => updateSearch({ status })}
-              />
+              {stateTabs}
               <span className="min-w-0 flex-1" />
-              <SavedViewsMenu
-                compact
-                kind={ISSUE_SAVED_VIEWS}
-                preferences={search}
-                onApply={(view) =>
-                  // Explicit clears replace the old list scope; the selected issue stays open.
-                  updateSearch({
-                    who: view.who,
-                    status: view.status,
-                    hideProjects: view.hideProjects,
-                    host: view.host,
-                    q: view.q,
-                    label: view.label,
-                    assignee: view.assignee,
-                    order: view.order,
-                  })
-                }
-              />
-              <IssueFiltersMenu
-                sort={search.order ?? "updated"}
-                sortOptions={resolveFilterOptions(SORT_OPTIONS, resolve)}
-                onSort={(order) =>
-                  updateSearch({ order: order === "created" ? "created" : undefined })
-                }
-                host={search.host ?? ""}
-                hostOptions={hostOptions}
-                onHost={(host) => updateSearch({ host: host || undefined })}
-                state={search.status}
-                stateOptions={resolveFilterOptions(STATE_TABS, resolve)}
-                onState={(status) => updateSearch({ status })}
-                involvement={search.who}
-                involvementOptions={resolveFilterOptions(INVOLVEMENT_TABS, resolve)}
-                onInvolvement={(who) => updateSearch({ who })}
-                scopes={filterScopes}
-                labels={search.label ?? []}
-                onLabels={(label) => updateSearch({ label })}
-                assignee={search.assignee}
-                onAssignee={(assignee) => updateSearch({ assignee })}
-                projects={filterProjects}
-                hiddenProjects={hiddenProjects}
-                onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
-              />
+              {listMenus}
             </div>
-            <PullRequestSearchInput
-              value={search.q ?? ""}
-              label={gt`Search issues`}
-              placeholder={gt`Search issues`}
-              busy={
-                (search.q ?? "") !== debouncedQuery || (debouncedQuery.length > 0 && list.isPending)
-              }
-              onChange={(q) => updateSearch({ q: q || undefined })}
-              onSubmit={(q) => updateSearch({ q: q || undefined })}
-            />
-            {listBody}
+            {searchInput}
+            {renderList(
+              <IssueSidebarList
+                groups={groups}
+                selected={panelListEntry}
+                searching={debouncedQuery.length > 0}
+                onSelect={selectEntry}
+                onIntent={prefetchEntry}
+                footer={moreFooter}
+              />,
+            )}
           </div>
         </SidebarGroup>
       </PageSidebar>

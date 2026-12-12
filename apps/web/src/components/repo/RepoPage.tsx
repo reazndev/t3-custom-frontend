@@ -44,6 +44,7 @@ import {
   RepoPipelineRow,
   RepoPullRequestRow,
   RepoSection,
+  RepoTableFrame,
   RepoThreadRow,
 } from "./RepoRows";
 import {
@@ -284,69 +285,74 @@ function RepoView(props: {
     ));
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-5">
-      <header className="flex items-center gap-2">
-        <ProjectScopePicker
-          label={gt`Repository`}
-          projects={props.projects}
-          value={project}
-          allowAll={false}
-          onChange={(next) =>
-            next && props.onSearchChange({ projectId: next.id, environmentId: next.environmentId })
-          }
-        />
-        <span className="min-w-0 flex-1" />
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={gt`Refresh repository`}
-          onClick={refresh}
-          disabled={refreshing}
-        >
-          <RefreshIcon size="md" refreshing={refreshing} />
-        </Button>
-        <Button
-          size="sm"
-          onClick={() => void newThread(scopeProjectRef(environmentId, project.id))}
-        >
-          <PlusIcon aria-hidden />
-          {gt`New thread`}
-        </Button>
-      </header>
-      <div className="flex flex-wrap items-center gap-2">
-        <ToggleGroup
-          size="segmented"
-          variant="segmented"
-          aria-label={gt`Repository sections`}
-          value={[tab]}
-          onValueChange={(next) => {
-            const nextTab = REPO_TABS.find((value) => value === next[0]);
-            if (nextTab) props.onSearchChange({ tab: nextTab });
-          }}
-        >
-          {REPO_TABS.filter((value) => tabCounts[value] !== null || value === "all").map(
-            (value) => (
-              <Toggle key={value} value={value}>
-                {tabLabels[value]}
-                {tabCounts[value] !== null ? (
-                  <span className="text-muted-foreground tabular-nums">{tabCounts[value]}</span>
-                ) : null}
-              </Toggle>
-            ),
-          )}
-        </ToggleGroup>
-        <span className="min-w-0 flex-1" />
-        <div className="w-56">
-          <PullRequestSearchInput
-            value={query}
-            label={gt`Filter repository`}
-            placeholder={gt`Filter…`}
-            onChange={(q) => props.onSearchChange({ q: q.trim() ? q : undefined })}
-            onSubmit={(q) => props.onSearchChange({ q: q.trim() ? q : undefined })}
+    <RepoTableFrame
+      header={
+        <>
+          <ProjectScopePicker
+            label={gt`Repository`}
+            projects={props.projects}
+            value={project}
+            allowAll={false}
+            onChange={(next) =>
+              next &&
+              props.onSearchChange({ projectId: next.id, environmentId: next.environmentId })
+            }
           />
-        </div>
-      </div>
-
+          <span className="min-w-0 flex-1" />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={gt`Refresh repository`}
+            onClick={refresh}
+            disabled={refreshing}
+          >
+            <RefreshIcon size="md" refreshing={refreshing} />
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => void newThread(scopeProjectRef(environmentId, project.id))}
+          >
+            <PlusIcon aria-hidden />
+            {gt`New thread`}
+          </Button>
+        </>
+      }
+      controls={
+        <>
+          <ToggleGroup
+            size="segmented"
+            variant="segmented"
+            aria-label={gt`Repository sections`}
+            value={[tab]}
+            onValueChange={(next) => {
+              const nextTab = REPO_TABS.find((value) => value === next[0]);
+              if (nextTab) props.onSearchChange({ tab: nextTab });
+            }}
+          >
+            {REPO_TABS.filter((value) => tabCounts[value] !== null || value === "all").map(
+              (value) => (
+                <Toggle key={value} value={value}>
+                  {tabLabels[value]}
+                  {tabCounts[value] !== null ? (
+                    <span className="text-muted-foreground tabular-nums">{tabCounts[value]}</span>
+                  ) : null}
+                </Toggle>
+              ),
+            )}
+          </ToggleGroup>
+          <span className="min-w-0 flex-1" />
+          <div className="w-56">
+            <PullRequestSearchInput
+              value={query}
+              label={gt`Filter repository`}
+              placeholder={gt`Filter…`}
+              onChange={(q) => props.onSearchChange({ q: q.trim() ? q : undefined })}
+              onSubmit={(q) => props.onSearchChange({ q: q.trim() ? q : undefined })}
+            />
+          </div>
+        </>
+      }
+    >
       {shows("threads") ? (
         <RepoSection
           title={gt`Open threads`}
@@ -461,6 +467,6 @@ function RepoView(props: {
           ))}
         </RepoSection>
       ) : null}
-    </div>
+    </RepoTableFrame>
   );
 }

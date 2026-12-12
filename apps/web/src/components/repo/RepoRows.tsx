@@ -5,6 +5,7 @@ import type {
   PipelineRun,
   PullRequestCheckStatus,
   PullRequestChecksState,
+  PullRequestLabel,
 } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 import { ChevronRightIcon, MessageSquareIcon, RotateCcwIcon } from "lucide-react";
@@ -18,6 +19,7 @@ import {
   PullRequestActorAvatar,
   PullRequestCheckStatusIcon,
   PullRequestDiffStat,
+  PullRequestLabelChip,
   pullRequestCheckStatusLabel,
   pullRequestChecksStatePresentation,
 } from "../pullRequest/pullRequestPresentation";
@@ -25,10 +27,13 @@ import { RelativeTime } from "../RelativeTime";
 import { TopStatusIcon } from "../sidebar/SidebarThreadRow";
 import { Button } from "../ui/button";
 
-/** Fixed widths, so the section header can label each right-hand column above its cells. */
+/**
+ * Fixed widths, so the section header can label each right-hand column above its cells. A narrow
+ * section, such as one in the split pane, drops the diff size to leave the title room.
+ */
 const COLUMN = {
   status: "w-20",
-  changes: "w-24 justify-end",
+  changes: "hidden w-24 justify-end @xl/section:flex",
   checks: "w-20",
   person: "w-14 justify-end",
   comments: "w-10",
@@ -80,6 +85,21 @@ function ColumnLabels(props: { readonly columns: RepoColumns }) {
   );
 }
 
+/** The repository page's column: its header, a row of controls, then its sections. */
+export function RepoTableFrame(props: {
+  readonly header: ReactNode;
+  readonly controls: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-5">
+      <header className="flex items-center gap-2">{props.header}</header>
+      <div className="flex flex-wrap items-center gap-2">{props.controls}</div>
+      {props.children}
+    </div>
+  );
+}
+
 /** A titled group of rows with its count; the header folds it. */
 export function RepoSection(props: {
   readonly title: string;
@@ -92,7 +112,7 @@ export function RepoSection(props: {
 }) {
   const [open, setOpen] = useState(props.defaultOpen ?? true);
   return (
-    <section className="group/section flex flex-col overflow-hidden rounded-lg bg-foreground/[0.035]">
+    <section className="group/section @container/section flex flex-col overflow-hidden rounded-lg bg-foreground/[0.035]">
       <button
         type="button"
         aria-expanded={open}
@@ -158,6 +178,20 @@ function RepoRow(props: {
       </button>
       {props.action ? <span className="flex shrink-0 pe-3">{props.action}</span> : null}
     </li>
+  );
+}
+
+/** A row's labels in their tracker colors, after the author. */
+function LabelChips(props: {
+  readonly labels: ReadonlyArray<Pick<PullRequestLabel, "name" | "color" | "description">>;
+}) {
+  if (props.labels.length === 0) return null;
+  return (
+    <span className="flex min-w-0 shrink gap-1 overflow-hidden">
+      {props.labels.map((label) => (
+        <PullRequestLabelChip key={label.name} label={label} />
+      ))}
+    </span>
   );
 }
 
@@ -271,6 +305,7 @@ export function RepoPullRequestRow(props: {
       meta={
         <>
           <span className="truncate">{entry.author?.name ?? entry.author?.login}</span>
+          <LabelChips labels={entry.labels} />
           <MetaSeparator />
           <Branch name={entry.headBranch} />
         </>
@@ -308,12 +343,7 @@ export function RepoIssueRow(props: {
       meta={
         <>
           <span className="truncate">{entry.author?.name ?? entry.author?.login}</span>
-          {entry.labels.length > 0 ? (
-            <>
-              <MetaSeparator />
-              <span className="truncate">{entry.labels.map((label) => label.name).join(", ")}</span>
-            </>
-          ) : null}
+          <LabelChips labels={entry.labels} />
         </>
       }
       trailing={

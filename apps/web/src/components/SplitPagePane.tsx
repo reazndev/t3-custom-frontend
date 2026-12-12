@@ -1,10 +1,12 @@
 import { useGT } from "gt-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type PointerEvent } from "react";
 
 import { trackRequiredChunkLoad } from "../lib/chunkReloadGuard";
 import { useProjects, useThreadShell } from "../state/entities";
 import {
   closeSplitPane,
+  resetSplitPageListWidth,
+  resizeSplitPageList,
   setSplitPaneFollowThread,
   updateSplitPageSearch,
   useSplitPaneStore,
@@ -13,6 +15,7 @@ import {
 import { Button } from "./ui/button";
 import { SubagentPaneHeader } from "./chat/SideThreadPane";
 import { PageSidebarSlotContext } from "./PageSidebar";
+import { trackPointerDrag } from "./pointerDrag";
 import { SplitPanePageContext } from "./splitPanePage";
 import { sameProjectScope, searchScopedToProject } from "./splitPaneFollow.logic";
 import { useSwapSplitPane } from "./useSwapSplitPane";
@@ -42,6 +45,7 @@ export function SplitPagePane(props: {
   const gt = useGT();
   const [listSlot, setListSlot] = useState<HTMLElement | null>(null);
   const followThread = useSplitPaneStore((state) => state.followThread);
+  const listWidth = useSplitPaneStore((state) => state.listWidth);
   const projects = useProjects();
   const mainThreadRef = props.main?.kind === "thread" ? props.main.threadRef : null;
   // A draft has no shell yet, so the page keeps the scope it last showed.
@@ -63,6 +67,11 @@ export function SplitPagePane(props: {
       setSplitPaneFollowThread(false);
     }
     updateSplitPageSearch(() => next);
+  };
+  const startListResize = (event: PointerEvent<HTMLDivElement>) => {
+    if (listSlot === null) return;
+    const left = listSlot.getBoundingClientRect().left;
+    trackPointerDrag(event, (clientX) => resizeSplitPageList(clientX - left));
   };
   return (
     <section data-side-chat-pane data-split-pane className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -91,10 +100,21 @@ export function SplitPagePane(props: {
       />
       <div className="flex min-h-0 flex-1">
         {target.page === "repo" ? null : (
-          <div
-            ref={setListSlot}
-            className="flex w-64 shrink-0 flex-col overflow-hidden border-e border-border/60"
-          />
+          <>
+            {/* A page leaves the slot empty when it shows its list as a table, which hides the column. */}
+            <div
+              ref={setListSlot}
+              style={{ width: listWidth }}
+              className="peer flex shrink-0 flex-col overflow-hidden border-e border-border/60 empty:hidden"
+            />
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              className="relative z-10 -ms-1 w-1.5 shrink-0 cursor-col-resize peer-empty:hidden"
+              onPointerDown={startListResize}
+              onDoubleClick={resetSplitPageListWidth}
+            />
+          </>
         )}
         <SplitPanePageContext value={{ search, updateSearch }}>
           <PageSidebarSlotContext value={listSlot}>

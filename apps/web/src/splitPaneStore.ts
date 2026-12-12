@@ -8,6 +8,8 @@ import { isMacPlatform } from "./lib/utils";
 
 /** The pane may not squeeze either view below this share of the row. */
 const MIN_FRACTION = 0.25;
+/** Bounds, in pixels, of the list column a page shows in the pane. */
+const LIST_WIDTH = { min: 200, default: 256, max: 560 } as const;
 
 /** Pages that can sit in the split pane, named by their route path. */
 export type SplitPage = "pull-requests" | "issues" | "repo";
@@ -27,6 +29,8 @@ interface SplitPaneState {
   readonly previousMain: SplitTarget | null;
   /** A page in the pane narrows itself to the project of the thread in the main view. */
   readonly followThread: boolean;
+  /** Width, in pixels, of the list column a page shows in the pane. */
+  readonly listWidth: number;
 }
 
 interface SplitPaneStateV0 {
@@ -48,6 +52,7 @@ export const useSplitPaneStore = create<SplitPaneState>()(
       main: null,
       previousMain: null,
       followThread: false,
+      listWidth: LIST_WIDTH.default,
     }),
     {
       name: "t3code:split-pane:v1",
@@ -61,6 +66,7 @@ export const useSplitPaneStore = create<SplitPaneState>()(
           main: threadTarget(old.mainRef),
           previousMain: threadTarget(old.previousMainRef),
           followThread: false,
+          listWidth: LIST_WIDTH.default,
         };
       },
       storage: createJSONStorage(() => {
@@ -97,6 +103,16 @@ export function resizeSplitPane(fraction: number) {
   });
 }
 
+export function resizeSplitPageList(width: number) {
+  useSplitPaneStore.setState({
+    listWidth: Math.round(Math.min(LIST_WIDTH.max, Math.max(LIST_WIDTH.min, width))),
+  });
+}
+
+export function resetSplitPageListWidth() {
+  useSplitPaneStore.setState({ listWidth: LIST_WIDTH.default });
+}
+
 export function isInSplitPane(target: SplitTarget): boolean {
   return sameSplitTarget(useSplitPaneStore.getState().target, target);
 }
@@ -117,11 +133,11 @@ export function recordMainView(main: SplitTarget | null) {
   });
 }
 
-/** Closes the split, or opens the previously routed view beside the routed one. */
 export function setSplitPaneFollowThread(followThread: boolean) {
   useSplitPaneStore.setState({ followThread });
 }
 
+/** Closes the split, or opens the previously routed view beside the routed one. */
 export function toggleSplitPane() {
   const { target, main, previousMain } = useSplitPaneStore.getState();
   if (target !== null) closeSplitPane();
