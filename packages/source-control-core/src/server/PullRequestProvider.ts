@@ -12,6 +12,7 @@ import type {
   PullRequestCapabilities,
   PullRequestChecksState,
   PullRequestCheck,
+  PipelineRun,
   PullRequestChecks,
   PullRequestComment,
   PullRequestFileViewed,
@@ -595,6 +596,16 @@ export interface PullRequestProviderApi {
   readonly rerunChecks?: (
     input: ProviderRepositoryRef & { readonly checks: ReadonlyArray<ProviderCheckReference> },
   ) => Effect.Effect<ReadonlyArray<ProviderCheckRerun>, PullRequestProviderError>;
+
+  /** The repository's latest CI/CD pipeline runs on any branch, newest first. */
+  readonly listPipelineRuns?: (
+    input: ProviderRepositoryRef & { readonly limit: number },
+  ) => Effect.Effect<ReadonlyArray<PipelineRun>, PullRequestProviderError>;
+
+  /** Re-runs a pipeline run, or only its failed jobs. */
+  readonly rerunPipelineRun?: (
+    input: ProviderRepositoryRef & { readonly runId: string; readonly failedOnly: boolean },
+  ) => Effect.Effect<void, PullRequestProviderError>;
 
   /** Requires edit capability and at least one field. */
   readonly updateChangeRequest?: (

@@ -1,8 +1,13 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
-import type { IssueListEntry, PullRequestChecksState } from "@t3tools/contracts";
+import type {
+  IssueListEntry,
+  PipelineRun,
+  PullRequestCheckStatus,
+  PullRequestChecksState,
+} from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
-import { ChevronRightIcon, MessageSquareIcon } from "lucide-react";
+import { ChevronRightIcon, MessageSquareIcon, RotateCcwIcon } from "lucide-react";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -11,16 +16,75 @@ import type { EnvironmentPullRequestEntry } from "../pullRequest/pullRequestList
 import { PullRequestRowGlyph } from "../pullRequest/PullRequestListRow";
 import {
   PullRequestActorAvatar,
+  PullRequestCheckStatusIcon,
   PullRequestDiffStat,
+  pullRequestCheckStatusLabel,
   pullRequestChecksStatePresentation,
 } from "../pullRequest/pullRequestPresentation";
 import { RelativeTime } from "../RelativeTime";
 import { TopStatusIcon } from "../sidebar/SidebarThreadRow";
+import { Button } from "../ui/button";
+
+/** Fixed widths, so the section header can label each right-hand column above its cells. */
+const COLUMN = {
+  status: "w-20",
+  changes: "w-24 justify-end",
+  checks: "w-20",
+  person: "w-14 justify-end",
+  comments: "w-10",
+} as const;
+
+export type RepoColumns = "threads" | "pullRequests" | "issues" | "pipelines";
+
+function useColumnLabels(columns: RepoColumns) {
+  const gt = useGT();
+  const status = { width: COLUMN.status, label: gt`Status` };
+  switch (columns) {
+    case "threads":
+      return [status];
+    case "pullRequests":
+      return [
+        { width: COLUMN.changes, label: gt`Changes` },
+        { width: COLUMN.checks, label: gt`Checks` },
+        { width: COLUMN.person, label: gt`Author` },
+      ];
+    case "issues":
+      return [
+        { width: COLUMN.comments, label: "" },
+        { width: COLUMN.person, label: gt`Assignee` },
+      ];
+    case "pipelines":
+      return [status, { width: COLUMN.person, label: gt`Started by` }];
+  }
+}
+
+/** Labels the row's right-hand columns while the pointer or focus is in the section. */
+function ColumnLabels(props: { readonly columns: RepoColumns }) {
+  const gt = useGT();
+  const labels = useColumnLabels(props.columns);
+  return (
+    <span
+      aria-hidden
+      className="ms-auto flex items-center gap-3 font-normal whitespace-nowrap text-muted-foreground opacity-0 transition-opacity group-focus-within/section:opacity-100 group-hover/section:opacity-100"
+    >
+      <span className="flex items-center gap-4">
+        {labels.map((column) => (
+          <span key={column.width} className={cn("flex shrink-0", column.width)}>
+            {column.label}
+          </span>
+        ))}
+      </span>
+      <span className="w-14 shrink-0 text-right">{gt`Updated`}</span>
+      {props.columns === "pipelines" ? <span className="w-6 shrink-0" /> : null}
+    </span>
+  );
+}
 
 /** A titled group of rows with its count; the header folds it. */
 export function RepoSection(props: {
   readonly title: string;
   readonly count: number;
+  readonly columns: RepoColumns;
   readonly defaultOpen?: boolean;
   /** Shown in place of rows while loading, on an error, or when there is nothing. */
   readonly placeholder?: ReactNode;
@@ -28,7 +92,7 @@ export function RepoSection(props: {
 }) {
   const [open, setOpen] = useState(props.defaultOpen ?? true);
   return (
-    <section className="flex flex-col overflow-hidden rounded-lg bg-foreground/[0.035]">
+    <section className="group/section flex flex-col overflow-hidden rounded-lg bg-foreground/[0.035]">
       <button
         type="button"
         aria-expanded={open}
@@ -41,6 +105,7 @@ export function RepoSection(props: {
         />
         {props.title}
         <span className="text-muted-foreground tabular-nums">{props.count}</span>
+        {open && !props.placeholder ? <ColumnLabels columns={props.columns} /> : null}
       </button>
       {open ? (
         props.placeholder ? (
@@ -62,13 +127,15 @@ function RepoRow(props: {
   readonly trailing?: ReactNode;
   readonly updatedAt: string;
   readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** A control beside the row, outside its button. */
+  readonly action?: ReactNode;
 }) {
   return (
-    <li className="border-b border-border/50 last:border-b-0">
+    <li className="flex items-center border-b border-border/50 last:border-b-0 hover:bg-foreground/[0.05]">
       <button
         type="button"
         onClick={props.onOpen}
-        className="flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:outline-none"
+        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left focus-visible:bg-foreground/[0.05] focus-visible:outline-none"
       >
         <span className="flex w-4 shrink-0 justify-center">{props.glyph}</span>
         {props.number ? (
@@ -89,6 +156,7 @@ function RepoRow(props: {
           <RelativeTime timestamp={props.updatedAt} compact />
         </span>
       </button>
+      {props.action ? <span className="flex shrink-0 pe-3">{props.action}</span> : null}
     </li>
   );
 }
@@ -162,27 +230,29 @@ export function RepoThreadRow(props: {
       glyph={<TopStatusIcon icon={shown.icon} className={cn("size-4", shown.className)} />}
       title={thread.title}
       meta={thread.branch ? <Branch name={thread.branch} /> : null}
-      trailing={<span className={cn("w-20", shown.className)}>{shown.label}</span>}
+      trailing={<span className={cn(COLUMN.status, shown.className)}>{shown.label}</span>}
       updatedAt={thread.updatedAt}
       onOpen={props.onOpen}
     />
   );
 }
 
+const CHECKS_STATE_STATUS = {
+  passing: "success",
+  failing: "failure",
+  pending: "pending",
+} as const satisfies Record<PullRequestChecksState, PullRequestCheckStatus>;
+
 function ChecksStatus(props: { readonly state: PullRequestChecksState }) {
-  const gt = useGT();
   const resolve = useMessages();
   const presentation = pullRequestChecksStatePresentation(props.state, resolve);
-  const label =
-    props.state === "passing"
-      ? gt({ context: "pull request checks" })`Passed`
-      : props.state === "failing"
-        ? gt({ context: "pull request checks" })`Failed`
-        : gt({ context: "pull request checks" })`Running`;
   return (
     <span className="flex items-center gap-1.5 text-muted-foreground">
       <presentation.Icon aria-hidden className={cn("size-4", presentation.toneClassName)} />
-      {label}
+      {pullRequestCheckStatusLabel(
+        { status: CHECKS_STATE_STATUS[props.state], url: null },
+        resolve,
+      )}
     </span>
   );
 }
@@ -207,11 +277,15 @@ export function RepoPullRequestRow(props: {
       }
       trailing={
         <>
-          {props.stat ? <PullRequestDiffStat {...props.stat} /> : null}
-          <span className="w-20">
+          <span className={cn("flex", COLUMN.changes)}>
+            {props.stat ? <PullRequestDiffStat {...props.stat} /> : null}
+          </span>
+          <span className={COLUMN.checks}>
             {entry.checksState ? <ChecksStatus state={entry.checksState} /> : null}
           </span>
-          <PullRequestActorAvatar actor={entry.author} className="size-5" />
+          <span className={cn("flex", COLUMN.person)}>
+            <PullRequestActorAvatar actor={entry.author} className="size-5" />
+          </span>
         </>
       }
       updatedAt={entry.updatedAt}
@@ -244,7 +318,7 @@ export function RepoIssueRow(props: {
       }
       trailing={
         <>
-          <span className="flex w-8 items-center gap-1 text-muted-foreground">
+          <span className={cn("flex items-center gap-1 text-muted-foreground", COLUMN.comments)}>
             {entry.commentCount > 0 ? (
               <>
                 <MessageSquareIcon aria-hidden className="size-3.5" />
@@ -252,13 +326,74 @@ export function RepoIssueRow(props: {
               </>
             ) : null}
           </span>
-          <span className="flex size-5 items-center justify-center">
+          <span className={cn("flex", COLUMN.person)}>
             {assignee ? <PullRequestActorAvatar actor={assignee} className="size-5" /> : null}
           </span>
         </>
       }
       updatedAt={entry.updatedAt}
       onOpen={props.onOpen}
+    />
+  );
+}
+
+export function RepoPipelineRow(props: {
+  readonly run: PipelineRun;
+  readonly onOpen: () => void;
+  /** Shown for a finished run that did not pass, when the viewer may re-run it. */
+  readonly onRerun?: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const resolve = useMessages();
+  const { run } = props;
+  return (
+    <RepoRow
+      glyph={<PullRequestCheckStatusIcon status={run.status} />}
+      number={`#${run.runNumber}`}
+      title={run.workflow}
+      meta={
+        <>
+          <span className="truncate">{run.title}</span>
+          {run.branch ? (
+            <>
+              <MetaSeparator />
+              <Branch name={run.branch} />
+            </>
+          ) : null}
+          {run.event ? (
+            <>
+              <MetaSeparator />
+              <span className="shrink-0">{run.event.replaceAll("_", " ")}</span>
+            </>
+          ) : null}
+        </>
+      }
+      trailing={
+        <>
+          <span className={cn("text-muted-foreground", COLUMN.status)}>
+            {pullRequestCheckStatusLabel({ status: run.status, url: null }, resolve)}
+          </span>
+          <span className={cn("flex", COLUMN.person)}>
+            {run.actor ? <PullRequestActorAvatar actor={run.actor} className="size-5" /> : null}
+          </span>
+        </>
+      }
+      updatedAt={run.updatedAt}
+      onOpen={props.onOpen}
+      action={
+        props.onRerun ? (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt`Re-run failed jobs`}
+            onClick={props.onRerun}
+          >
+            <RotateCcwIcon aria-hidden />
+          </Button>
+        ) : (
+          <span className="size-6" />
+        )
+      }
     />
   );
 }

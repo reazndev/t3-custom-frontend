@@ -2,7 +2,7 @@ import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export const REPO_TABS = ["all", "threads", "pull-requests", "issues"] as const;
+export const REPO_TABS = ["all", "threads", "pull-requests", "pipelines", "issues"] as const;
 export type RepoTab = (typeof REPO_TABS)[number];
 
 export interface RepoSearch {

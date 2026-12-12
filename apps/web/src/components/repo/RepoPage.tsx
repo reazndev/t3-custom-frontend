@@ -1,6 +1,7 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
@@ -11,13 +12,19 @@ import {
   resolveDefaultProjectRef,
   useNewThreadHandler,
 } from "~/hooks/useHandleNewThread";
-import { readLocalApi } from "~/localApi";
+import { ensureLocalApi, readLocalApi } from "~/localApi";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
 import { ISSUES_PANEL_REF } from "~/rightPanelStore";
 import { useIssuesSupported, usePullRequestsSupported } from "~/state/environments";
 import { useProjects, useThreadShellsForProjectRefs } from "~/state/entities";
 import { useIssueList } from "~/state/issues";
-import { usePullRequestList, usePullRequestListStats } from "~/state/pullRequests";
+import {
+  pullRequestEnvironment,
+  usePullRequestList,
+  usePullRequestListStats,
+} from "~/state/pullRequests";
+import { useEnvironmentQuery } from "~/state/query";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 import { ProjectScopePicker } from "../ProjectScopePicker";
@@ -32,7 +39,13 @@ import { SplitPanePageContext } from "../splitPanePage";
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
-import { RepoIssueRow, RepoPullRequestRow, RepoSection, RepoThreadRow } from "./RepoRows";
+import {
+  RepoIssueRow,
+  RepoPipelineRow,
+  RepoPullRequestRow,
+  RepoSection,
+  RepoThreadRow,
+} from "./RepoRows";
 import {
   matchesRepoFilter,
   newestFirst,
@@ -186,10 +199,25 @@ function RepoView(props: {
     )
     .toSorted(newestFirst);
 
-  const refreshing = pullRequestList.isPending || issueList.isPending;
+  const pipelineQuery = useEnvironmentQuery(
+    pullRequestsSupported
+      ? pullRequestEnvironment.pipelineRuns({ environmentId, input: { projectId: project.id } })
+      : null,
+    resolve,
+  );
+  const pipelineRuns = (pipelineQuery.data?.runs ?? []).filter((run) =>
+    matchesRepoFilter(query, [run.title, run.workflow, run.branch, `#${run.runNumber}`]),
+  );
+  const canRerun = useAtomValue(
+    pullRequestEnvironment.rerunPipelineRun.permissionAtom(environmentId),
+  );
+  const rerunPipelineRun = useAtomCommand(pullRequestEnvironment.rerunPipelineRun);
+
+  const refreshing = pullRequestList.isPending || issueList.isPending || pipelineQuery.isPending;
   const refresh = () => {
     pullRequestList.refresh();
     issueList.refresh();
+    pipelineQuery.refresh();
   };
 
   const openThread = (thread: EnvironmentThreadShell) =>
@@ -216,12 +244,14 @@ function RepoView(props: {
     all: null,
     threads: openThreads.length + finishedThreads.length,
     "pull-requests": pullRequestsSupported ? pullRequests.length : null,
+    pipelines: pullRequestsSupported ? pipelineRuns.length : null,
     issues: issuesSupported ? issues.length : null,
   };
   const tabLabels: Record<RepoTab, string> = {
     all: gt({ context: "repository page tab" })`All`,
     threads: gt`Threads`,
     "pull-requests": gt`Pull requests`,
+    pipelines: gt`CI/CD`,
     issues: gt`Issues`,
   };
   const listPlaceholder = (
@@ -320,6 +350,7 @@ function RepoView(props: {
       {shows("threads") ? (
         <RepoSection
           title={gt`Open threads`}
+          columns="threads"
           count={openThreads.length}
           placeholder={openThreads.length === 0 ? gt`No open threads.` : null}
         >
@@ -336,6 +367,7 @@ function RepoView(props: {
               <RepoSection
                 key={group.key}
                 title={resolve(group.label)}
+                columns="pullRequests"
                 count={group.entries.length}
               >
                 {pullRequestRows(group.entries)}
@@ -345,6 +377,7 @@ function RepoView(props: {
         ) : (
           <RepoSection
             title={gt`Open pull requests`}
+            columns="pullRequests"
             count={pullRequests.length}
             placeholder={listPlaceholder(
               { isPending: pullRequestList.isPending, error: pullRequestError },
@@ -358,9 +391,41 @@ function RepoView(props: {
         )
       ) : null}
 
+      {pullRequestsSupported && shows("pipelines") ? (
+        <RepoSection
+          title={gt`CI/CD`}
+          columns="pipelines"
+          count={pipelineRuns.length}
+          placeholder={listPlaceholder(
+            pipelineQuery,
+            pipelineRuns.length,
+            pipelineQuery.refresh,
+            gt`No pipeline runs.`,
+          )}
+        >
+          {pipelineRuns.map((run) => (
+            <RepoPipelineRow
+              key={run.id}
+              run={run}
+              onOpen={() => void ensureLocalApi().shell.openExternal(run.url)}
+              onRerun={
+                canRerun && (run.status === "failure" || run.status === "cancelled")
+                  ? () =>
+                      void rerunPipelineRun({
+                        environmentId,
+                        input: { projectId: project.id, runId: run.id, failedOnly: true },
+                      })
+                  : undefined
+              }
+            />
+          ))}
+        </RepoSection>
+      ) : null}
+
       {issuesSupported && shows("issues") ? (
         <RepoSection
           title={gt`Open issues`}
+          columns="issues"
           count={issues.length}
           placeholder={listPlaceholder(
             issueList,
@@ -386,6 +451,7 @@ function RepoView(props: {
       {shows("threads") ? (
         <RepoSection
           title={gt`Finished threads`}
+          columns="threads"
           count={finishedThreads.length}
           defaultOpen={tab === "threads"}
           placeholder={finishedThreads.length === 0 ? gt`No finished threads.` : null}

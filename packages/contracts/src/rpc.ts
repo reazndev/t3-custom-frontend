@@ -270,6 +270,9 @@ import {
   PullRequestListResult,
   PullRequestListStatsInput,
   PullRequestListStatsResult,
+  PullRequestPipelineRerunInput,
+  PullRequestPipelineRunsInput,
+  PullRequestPipelineRunsResult,
   PullRequestFilterOptions,
   PullRequestFilterOptionsInput,
   PullRequestOperationError,
@@ -709,6 +712,8 @@ export const WS_METHODS = {
 
   pullRequestsList: "pullRequests.list",
   pullRequestsListStats: "pullRequests.listStats",
+  pullRequestsPipelineRuns: "pullRequests.pipelineRuns",
+  pullRequestsRerunPipelineRun: "pullRequests.rerunPipelineRun",
   pullRequestsFilterOptions: "pullRequests.filterOptions",
   pullRequestsSummary: "pullRequests.summary",
   pullRequestsRouting: "pullRequests.routing",
@@ -1363,6 +1368,18 @@ const WsPullRequestsListRpc = Rpc.make(WS_METHODS.pullRequestsList, {
 const WsPullRequestsListStatsRpc = Rpc.make(WS_METHODS.pullRequestsListStats, {
   payload: PullRequestListStatsInput,
   success: PullRequestListStatsResult,
+  error: PullRequestRpcError,
+});
+
+const WsPullRequestsPipelineRunsRpc = Rpc.make(WS_METHODS.pullRequestsPipelineRuns, {
+  payload: PullRequestPipelineRunsInput,
+  success: PullRequestPipelineRunsResult,
+  error: PullRequestRpcError,
+});
+
+const WsPullRequestsRerunPipelineRunRpc = Rpc.make(WS_METHODS.pullRequestsRerunPipelineRun, {
+  payload: PullRequestPipelineRerunInput,
+  success: Schema.Void,
   error: PullRequestRpcError,
 });
 
@@ -2809,6 +2826,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsCloudInstallRelayClientRpc,
   WsPullRequestsListRpc,
   WsPullRequestsListStatsRpc,
+  WsPullRequestsPipelineRunsRpc,
+  WsPullRequestsRerunPipelineRunRpc,
   WsPullRequestsFilterOptionsRpc,
   WsPullRequestsSummaryRpc,
   WsPullRequestsRoutingRpc,

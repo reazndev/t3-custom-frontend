@@ -1934,6 +1934,11 @@ export function createPullRequestEnvironmentAtoms<R, E>(
   const listLabel = "environment-data:pull-requests:list";
   const listPersistence = persistQuery(PullRequestListResult);
 
+  const pipelineRuns = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:pull-requests:pipeline-runs",
+    tag: WS_METHODS.pullRequestsPipelineRuns,
+    staleTimeMs: 30_000,
+  });
   return {
     refreshes,
     refreshesForRef,
@@ -1995,6 +2000,16 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       staleTimeMs: 60_000,
       refreshTrigger: listStatsRefreshTrigger,
       ...(onAnswer.listStats === undefined ? {} : { onAnswer: onAnswer.listStats }),
+    }),
+    pipelineRuns,
+    rerunPipelineRun: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:pull-requests:rerun-pipeline-run",
+      tag: WS_METHODS.pullRequestsRerunPipelineRun,
+      // The run restarts on the host, so its list reads again to show it queued.
+      onSuccess: ({ environmentId, input }, registry) =>
+        Effect.sync(() =>
+          registry.refresh(pipelineRuns({ environmentId, input: { projectId: input.projectId } })),
+        ),
     }),
     filterOptions: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:pull-requests:filter-options",

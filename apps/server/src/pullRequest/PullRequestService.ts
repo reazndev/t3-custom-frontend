@@ -45,6 +45,9 @@ import {
   type PullRequestListProjectError,
   type PullRequestListResult,
   type PullRequestListStatsInput,
+  type PullRequestPipelineRerunInput,
+  type PullRequestPipelineRunsInput,
+  type PullRequestPipelineRunsResult,
   type PullRequestFilterOptions,
   type PullRequestFilterOptionsInput,
   type PullRequestActor,
@@ -297,6 +300,13 @@ export class PullRequestService extends Context.Service<
     readonly checkLogs: (
       input: PullRequestRef & { readonly check?: string; readonly tailLines: number },
     ) => Effect.Effect<ReadonlyArray<ProviderCheckLog>, PullRequestError>;
+    /** The project's own repository's latest CI/CD pipeline runs, newest first. */
+    readonly pipelineRuns: (
+      input: PullRequestPipelineRunsInput,
+    ) => Effect.Effect<PullRequestPipelineRunsResult, PullRequestError>;
+    readonly rerunPipelineRun: (
+      input: PullRequestPipelineRerunInput,
+    ) => Effect.Effect<void, PullRequestError>;
     /** Re-runs the failing checks, or only the named check. */
     readonly rerunChecks: (
       input: PullRequestRef & { readonly check?: string },
@@ -693,6 +703,12 @@ function withRateLimitBackoff(
     ...(api.rerunChecks === undefined
       ? {}
       : { rerunChecks: interactive("rerunChecks", api.rerunChecks) }),
+    ...(api.listPipelineRuns === undefined
+      ? {}
+      : { listPipelineRuns: wrap("listPipelineRuns", api.listPipelineRuns) }),
+    ...(api.rerunPipelineRun === undefined
+      ? {}
+      : { rerunPipelineRun: interactive("rerunPipelineRun", api.rerunPipelineRun) }),
     ...(api.updateChangeRequest === undefined
       ? {}
       : {
@@ -4763,6 +4779,57 @@ export const make = Effect.gen(function* () {
     );
   });
 
+  // The project's own remote comes first; a fork's upstream is not where its pipelines run.
+  const requireOwnRepository = (projectId: PullRequestPipelineRunsInput["projectId"]) =>
+    listWorkspaceProjects({ projectId }).pipe(
+      Effect.flatMap(({ supported }) =>
+        supported[0] === undefined
+          ? Effect.fail(new PullRequestUnavailableError({ reason: "provider-unsupported" }))
+          : Effect.succeed(supported[0]),
+      ),
+    );
+
+  const DEFAULT_PIPELINE_RUNS = 20;
+  const pipelineRuns: PullRequestService["Service"]["pipelineRuns"] = Effect.fn(
+    "PullRequestService.pipelineRuns",
+  )(function* (input) {
+    const project = yield* requireOwnRepository(input.projectId);
+    const list = project.api.listPipelineRuns;
+    if (list === undefined) {
+      return yield* new PullRequestOperationError({
+        operation: "pipelineRuns",
+        detail: "This host cannot list pipeline runs.",
+      });
+    }
+    const runs = yield* list({
+      cwd: project.project.workspaceRoot,
+      repository: project.repository,
+      host: project.host,
+      limit: input.limit ?? DEFAULT_PIPELINE_RUNS,
+    }).pipe(Effect.mapError(toPullRequestError("pipelineRuns")));
+    return { host: project.host, repository: project.repository, runs };
+  });
+
+  const rerunPipelineRun: PullRequestService["Service"]["rerunPipelineRun"] = Effect.fn(
+    "PullRequestService.rerunPipelineRun",
+  )(function* (input) {
+    const project = yield* requireOwnRepository(input.projectId);
+    const rerun = project.api.rerunPipelineRun;
+    if (rerun === undefined) {
+      return yield* new PullRequestOperationError({
+        operation: "rerunPipelineRun",
+        detail: "This host cannot re-run pipelines.",
+      });
+    }
+    yield* rerun({
+      cwd: project.project.workspaceRoot,
+      repository: project.repository,
+      host: project.host,
+      runId: input.runId,
+      failedOnly: input.failedOnly,
+    }).pipe(Effect.mapError(toPullRequestError("rerunPipelineRun")));
+  });
+
   const runActionAndInvalidate: PullRequestService["Service"]["runAction"] = Effect.fn(
     "PullRequestService.runActionAndInvalidate",
   )(function* (input) {
@@ -4983,6 +5050,8 @@ export const make = Effect.gen(function* () {
     runAction: runActionAndInvalidate,
     checkLogs,
     rerunChecks,
+    pipelineRuns,
+    rerunPipelineRun,
     update: invalidatedByMutation(update),
     comment: invalidatedByMutation(comment),
     updateComment: invalidatedByMutation(updateComment),

@@ -5,6 +5,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { GraphQL } from "effect/graphql";
 import type {
+  PipelineRun,
   PullRequestStackMembership,
   PullRequestActor,
   PullRequestReferenceCandidate,
@@ -1175,6 +1176,68 @@ export function toPullRequestCore(result: PullRequestCore.Result): GitHubPullReq
           },
     checksTruncated: contexts?.pageInfo.hasNextPage === true,
   };
+}
+
+const RawPipelineRunsSchema = Schema.Struct({
+  workflow_runs: Schema.Array(
+    Schema.Struct({
+      id: Schema.Int,
+      name: Schema.optional(Schema.NullOr(Schema.String)),
+      display_title: Schema.optional(Schema.NullOr(Schema.String)),
+      head_branch: Schema.optional(Schema.NullOr(Schema.String)),
+      event: Schema.optional(Schema.NullOr(Schema.String)),
+      status: Schema.optional(Schema.NullOr(Schema.String)),
+      conclusion: Schema.optional(Schema.NullOr(Schema.String)),
+      run_number: Schema.optional(Schema.NullOr(Schema.Int)),
+      html_url: Schema.String,
+      created_at: Schema.String,
+      updated_at: Schema.String,
+      actor: Schema.optional(
+        Schema.NullOr(
+          Schema.Struct({
+            login: Schema.String,
+            avatar_url: Schema.optional(Schema.NullOr(Schema.String)),
+            type: Schema.optional(Schema.NullOr(Schema.String)),
+          }),
+        ),
+      ),
+    }),
+  ),
+});
+const decodePipelineRuns = decodeJsonResult(RawPipelineRunsSchema);
+
+/** A page of `actions/runs`, as the repository's pipeline runs. */
+export function decodePipelineRunsJson(
+  raw: string,
+): Result.Result<ReadonlyArray<PipelineRun>, DecodeFailure> {
+  const decoded = decodePipelineRuns(raw);
+  if (!Result.isSuccess(decoded)) return Result.fail(decoded.failure);
+  return Result.succeed(
+    decoded.success.workflow_runs.map((run) => {
+      const login = trimmed(run.actor?.login);
+      return {
+        id: String(run.id),
+        workflow: trimmed(run.name) ?? `Workflow run ${run.id}`,
+        title: run.display_title?.trim() ?? "",
+        branch: trimmed(run.head_branch),
+        event: run.event?.trim() ?? "",
+        status: toCheckStatus({ status: run.status, conclusion: run.conclusion }),
+        runNumber: run.run_number ?? 0,
+        url: run.html_url,
+        actor:
+          login === null
+            ? null
+            : {
+                login,
+                name: null,
+                avatarUrl: trimmed(run.actor?.avatar_url),
+                ...(run.actor?.type === "Bot" ? { isBot: true } : {}),
+              },
+        createdAt: run.created_at,
+        updatedAt: run.updated_at,
+      };
+    }),
+  );
 }
 
 export interface GitHubWorkflowRunPage {
