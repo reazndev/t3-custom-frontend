@@ -1255,8 +1255,8 @@ export function PullRequestsPage() {
   );
   const showsDetail =
     pullRequestsSupported && activePullRequestSurface !== null && panelEnvironmentId !== null;
-  // With nothing open, the split pane gives the whole width to the list, laid out as a table.
-  if (inSplitPane && !showsDetail) {
+  // With nothing open the list takes the whole width as a table, and the sidebar keeps its threads.
+  if (!showsDetail) {
     return (
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         <RepoTableFrame

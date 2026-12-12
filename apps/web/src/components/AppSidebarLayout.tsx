@@ -42,7 +42,7 @@ import {
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
-import { hasPageSidebar, PageSidebarSlotContext } from "./PageSidebar";
+import { PageSidebarSlotContext } from "./PageSidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -428,7 +428,7 @@ export function AppSidebarLayout({
   showSidebar?: boolean;
 }) {
   const gt = useGT();
-  const sidebarArea = workspaceAreaProps("sidebar", 0, gt`Threads`);
+  const sidebarArea = workspaceAreaProps("sidebar", 0);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
     pendingKey: null,
@@ -443,7 +443,6 @@ export function AppSidebarLayout({
     panelAnimationsActive,
   );
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
-  const pageSidebarShown = hasPageSidebar(renderedPathname);
   const [pageSidebarSlot, setPageSidebarSlot] = useState<HTMLElement | null>(null);
   const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
@@ -492,14 +491,6 @@ export function AppSidebarLayout({
               collapsible="offcanvas"
               data-app-sidebar=""
               {...sidebarArea}
-              role="navigation"
-              aria-label={
-                !pageSidebarShown
-                  ? gt`Threads`
-                  : renderedPathname.startsWith("/issues")
-                    ? gt`Issues`
-                    : gt`Pull requests`
-              }
               resizable={{
                 collapseOnResize: true,
                 maxWidth: sidebarMaximumWidth,
@@ -512,14 +503,26 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              {/* Hidden rather than unmounted, so the thread list keeps its place while a page shows its own. */}
-              <div className={pageSidebarShown ? "hidden" : "contents"}>
-                <ThreadSidebar routeReveal={sidebarRouteReveal} />
+              {/* Hidden rather than unmounted, so the thread list keeps its place while a page shows its own.
+                  A page fills the slot only while it shows a list there, so the slot's content decides. */}
+              <div className="group/page-sidebar contents">
+                <div
+                  role="navigation"
+                  aria-label={gt`Threads`}
+                  className="contents group-has-[[data-page-sidebar-slot]:not(:empty)]/page-sidebar:hidden"
+                >
+                  <ThreadSidebar routeReveal={sidebarRouteReveal} />
+                </div>
+                <div
+                  ref={setPageSidebarSlot}
+                  data-page-sidebar-slot=""
+                  role="navigation"
+                  aria-label={
+                    renderedPathname.startsWith("/issues") ? gt`Issues` : gt`Pull requests`
+                  }
+                  className="flex min-h-0 flex-1 flex-col empty:hidden"
+                />
               </div>
-              <div
-                ref={setPageSidebarSlot}
-                className={pageSidebarShown ? "flex min-h-0 flex-1 flex-col" : "hidden"}
-              />
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>
