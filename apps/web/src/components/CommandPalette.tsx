@@ -2020,6 +2020,31 @@ function OpenCommandPaletteDialog(props: {
     }
   }
 
+  if (pathname !== "/repo") {
+    actionItems.push(
+      {
+        kind: "action",
+        value: "action:repo",
+        searchTerms: ["repository", "repo", "project", "overview", "threads", "pull requests"],
+        title: gt`Open repository`,
+        icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          await navigate({ to: "/repo", search: { tab: "all" } });
+        },
+      },
+      {
+        kind: "action",
+        value: "action:repo-split",
+        searchTerms: ["repository", "repo", "split", "side by side"],
+        title: gt`Open repository in split view`,
+        icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          openSplitPane({ kind: "page", page: "repo", search: { tab: "all" } });
+        },
+      },
+    );
+  }
+
   actionItems.push({
     kind: "action",
     value: "action:use-in-another-app",

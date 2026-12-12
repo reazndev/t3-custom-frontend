@@ -13,6 +13,11 @@ const PullRequestsPage = lazy(() =>
     default: module.PullRequestsPage,
   })),
 );
+const RepoPage = lazy(() =>
+  trackRequiredChunkLoad(() => import("./repo/RepoPage")).then((module) => ({
+    default: module.RepoPage,
+  })),
+);
 const IssuesPage = lazy(() =>
   trackRequiredChunkLoad(() => import("./issue/IssuesPage")).then((module) => ({
     default: module.IssuesPage,
@@ -31,21 +36,35 @@ export function SplitPagePane(props: {
   return (
     <section data-side-chat-pane data-split-pane className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SubagentPaneHeader
-        title={target.page === "pull-requests" ? gt`Pull requests` : gt`Issues`}
+        title={
+          target.page === "pull-requests"
+            ? gt`Pull requests`
+            : target.page === "issues"
+              ? gt`Issues`
+              : gt`Repository`
+        }
         onOpenInMainView={swapWithMain}
         onClose={closeSplitPane}
       />
       <div className="flex min-h-0 flex-1">
-        <div
-          ref={setListSlot}
-          className="flex w-64 shrink-0 flex-col overflow-hidden border-e border-border/60"
-        />
+        {target.page === "repo" ? null : (
+          <div
+            ref={setListSlot}
+            className="flex w-64 shrink-0 flex-col overflow-hidden border-e border-border/60"
+          />
+        )}
         <SplitPanePageContext
           value={{ search: target.search, updateSearch: updateSplitPageSearch }}
         >
           <PageSidebarSlotContext value={listSlot}>
             <Suspense fallback={null}>
-              {target.page === "pull-requests" ? <PullRequestsPage /> : <IssuesPage />}
+              {target.page === "pull-requests" ? (
+                <PullRequestsPage />
+              ) : target.page === "issues" ? (
+                <IssuesPage />
+              ) : (
+                <RepoPage />
+              )}
             </Suspense>
           </PageSidebarSlotContext>
         </SplitPanePageContext>

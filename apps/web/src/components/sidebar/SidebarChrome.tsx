@@ -38,6 +38,7 @@ import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { __iconNode as circleDot } from "lucide-react/dist/esm/icons/circle-dot.js";
+import { __iconNode as folderGit } from "lucide-react/dist/esm/icons/folder-git-2.js";
 import { __iconNode as gauge } from "lucide-react/dist/esm/icons/gauge.js";
 import { __iconNode as gitPullRequestArrow } from "lucide-react/dist/esm/icons/git-pull-request-arrow.js";
 import { __iconNode as messagesSquare } from "lucide-react/dist/esm/icons/messages-square.js";
@@ -49,6 +50,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 const ChatSymbol = duotoneIcon(messagesSquare, [0]);
 const PullRequestSymbol = duotoneIcon(gitPullRequestArrow, [1, 3, 4]);
 const IssueSymbol = duotoneIcon(circleDot, [0]);
+const RepoSymbol = duotoneIcon(folderGit, [1]);
 const UsageSymbol = duotoneIcon(gauge, [1]);
 const SettingsSymbol = duotoneIcon(settings, [0]);
 
@@ -175,11 +177,12 @@ function SidebarUtilityItem({
   );
 }
 
-type SidebarSection = "chat" | "pullRequests" | "issues" | "usage" | "settings";
+type SidebarSection = "chat" | "repo" | "pullRequests" | "issues" | "usage" | "settings";
 
 function resolveSidebarSection(pathname: string): SidebarSection {
   if (/^\/pull-requests(\/|$)/.test(pathname)) return "pullRequests";
   if (/^\/issues(\/|$)/.test(pathname)) return "issues";
+  if (/^\/repo(\/|$)/.test(pathname)) return "repo";
   if (/^\/usage(\/|$)/.test(pathname)) return "usage";
   if (/^\/settings(\/|$)/.test(pathname)) return "settings";
   return "chat";
@@ -235,6 +238,16 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         label={gt`Chat`}
         isActive={section === "chat"}
         onClick={go(navigateToMainApp)}
+      />
+      <SidebarUtilityItem
+        icon={<RepoSymbol className="size-4.5" />}
+        label={gt`Repository`}
+        isActive={section === "repo"}
+        onClick={go(() => navigate({ to: "/repo", search: { tab: "all" } }))}
+        onContextMenu={splitMenu(
+          () => ({ kind: "page", page: "repo", search: { tab: "all" } }),
+          section === "repo",
+        )}
       />
       {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
         <SidebarUtilityItem

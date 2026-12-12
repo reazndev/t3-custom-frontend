@@ -10,7 +10,7 @@ import { isMacPlatform } from "./lib/utils";
 const MIN_FRACTION = 0.25;
 
 /** Pages that can sit in the split pane, named by their route path. */
-export type SplitPage = "pull-requests" | "issues";
+export type SplitPage = "pull-requests" | "issues" | "repo";
 
 /** A thread, or a page with the search it shows, which the page validates when it reads it. */
 export type SplitTarget =
