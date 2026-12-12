@@ -75,7 +75,7 @@ export interface PullRequestFilterOption<Value extends string> {
   readonly unavailable?: string | undefined;
 }
 
-export function PullRequestFilterOptionIcon<Value extends string>({
+function PullRequestFilterOptionIcon<Value extends string>({
   option,
 }: {
   option: PullRequestFilterOption<Value>;
@@ -550,6 +550,7 @@ function PullRequestLabelFilter({
 }
 
 export function PullRequestFiltersMenu({
+  compact = false,
   onOpenChange,
   state,
   stateOptions,
@@ -574,6 +575,8 @@ export function PullRequestFiltersMenu({
   unavailable,
   onProject,
 }: {
+  /** An icon trigger, for the sidebar. */
+  compact?: boolean;
   onOpenChange?: (open: boolean) => void;
   state: PullRequestListState;
   stateOptions: ReadonlyArray<PullRequestFilterOption<PullRequestListState>>;
@@ -648,11 +651,22 @@ export function PullRequestFiltersMenu({
   ];
   return (
     <Menu onOpenChange={onOpenChange}>
-      <MenuTrigger render={<Button variant="outline" />}>
+      <MenuTrigger
+        render={
+          compact ? (
+            <Button variant="ghost" size={filterCount > 0 ? "compact" : "icon-sm"} />
+          ) : (
+            <Button variant="outline" />
+          )
+        }
+        aria-label={compact ? gt`Filters` : undefined}
+      >
         <ListFilterIcon className="size-4" />
-        <span>
-          <T>Filters</T>
-        </span>
+        {compact ? null : (
+          <span>
+            <T>Filters</T>
+          </span>
+        )}
         {filterCount > 0 ? (
           <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
             {filterCount}

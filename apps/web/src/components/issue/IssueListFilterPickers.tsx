@@ -4,6 +4,7 @@ import {
   ISSUE_CANDIDATES_QUERY_MAX_LENGTH,
   type EnvironmentId,
   type IssueInvolvement,
+  type IssueListSort,
   type IssueListState,
   type ProjectId,
 } from "@t3tools/contracts";
@@ -43,8 +44,15 @@ import {
   matchesIssueFilterQuery,
 } from "./IssueListFilterPickers.logic";
 
-/** Every issue list filter behind one button, as the pull request page keeps its own. */
+/** Every issue list filter behind one icon button in the page sidebar. */
 export function IssueFiltersMenu(props: {
+  sort: IssueListSort;
+  sortOptions: ReadonlyArray<PullRequestFilterOption<IssueListSort>>;
+  onSort: (sort: IssueListSort) => void;
+  host: string;
+  /** Shown when there is more than one tracker host to pick from. */
+  hostOptions: ReadonlyArray<PullRequestFilterOption<string>>;
+  onHost: (host: string) => void;
   state: IssueListState;
   stateOptions: ReadonlyArray<PullRequestFilterOption<IssueListState>>;
   onState: (state: IssueListState) => void;
@@ -65,6 +73,7 @@ export function IssueFiltersMenu(props: {
   const count = [
     props.state !== "open",
     props.involvement !== "all",
+    props.host,
     props.hiddenProjects.size > 0,
     props.assignee,
     ...props.labels,
@@ -73,11 +82,11 @@ export function IssueFiltersMenu(props: {
   const scopes = open ? props.scopes : [];
   return (
     <Menu onOpenChange={setOpen}>
-      <MenuTrigger render={<Button variant="outline" />}>
+      <MenuTrigger
+        aria-label={gt`Filters`}
+        render={<Button variant="ghost" size={count > 0 ? "compact" : "icon-sm"} />}
+      >
         <ListFilterIcon className="size-4" />
-        <span>
-          <T>Filters</T>
-        </span>
         {count > 0 ? (
           <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
             {count}
@@ -97,6 +106,20 @@ export function IssueFiltersMenu(props: {
           options={props.involvementOptions}
           onChange={props.onInvolvement}
         />
+        <PullRequestFilterRadioSubmenu
+          label={gt({ context: "verb, button that sorts a list" })`Sort`}
+          value={props.sort}
+          options={props.sortOptions}
+          onChange={props.onSort}
+        />
+        {props.hostOptions.length > 1 ? (
+          <PullRequestFilterRadioSubmenu
+            label={gt`Tracker`}
+            value={props.host}
+            options={props.hostOptions}
+            onChange={props.onHost}
+          />
+        ) : null}
         {props.projects.length > 0 || props.hiddenProjects.size > 0 ? (
           <ProjectsSubmenu searchable={props.projects.length > PROJECT_SEARCH_THRESHOLD}>
             <MenuSubTrigger>

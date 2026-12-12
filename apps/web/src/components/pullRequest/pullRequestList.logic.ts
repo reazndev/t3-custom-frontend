@@ -471,7 +471,7 @@ export function pullRequestStatsBatches(
 }
 
 /** Size sorting needs all loaded rows' stats; other modes need only nearby rows. */
-export function pullRequestStatsRequestBatches({
+function pullRequestStatsRequestBatches({
   entriesByKey,
   candidateKeys,
   policy,
@@ -516,18 +516,6 @@ export function pullRequestStatsRefreshBatches({
     activeBatches: [],
     statsByRow,
     refresh: true,
-  });
-}
-
-export function retainVisiblePullRequestStatsBatches(
-  batches: ReadonlyArray<PullRequestStatsBatch>,
-  visibleKeys: ReadonlySet<string>,
-): ReadonlyArray<PullRequestStatsBatch> {
-  return batches.filter((batch) => {
-    for (const key of batch.keys) {
-      if (visibleKeys.has(key)) return true;
-    }
-    return false;
   });
 }
 
@@ -784,7 +772,7 @@ export function resolveSelectedEnvironmentId<Id extends string>(
 }
 
 /** Host search also matches bodies and commits absent from visible row fields. */
-export function scorePullRequestMatch(entry: PullRequestListEntry, query: string): number {
+function scorePullRequestMatch(entry: PullRequestListEntry, query: string): number {
   const needle = foldPullRequestCompletionSearch(query.trim());
   if (needle.length === 0) return 0;
   const number = needle.replace(/^#/u, "");

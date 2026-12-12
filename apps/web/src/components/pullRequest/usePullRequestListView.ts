@@ -101,6 +101,18 @@ export function usePullRequestScope(
   const scopedProjectId = resolveProjectScope(search.projectId, projects, projectsKnown);
   const scopedProject = findScopedProject(projects, scopedEnvironmentId, scopedProjectId);
   const scopedProjects = pullRequestFilterProjects(projects, environmentLabels, scopedProject);
+  // The sidebar's picker lists every server's projects, so picking one can also switch server.
+  const pickerProjects = pullRequestFilterProjects(
+    allProjects.filter(
+      (project) =>
+        !project.isScratch &&
+        capableEnvironments.some(
+          (environment) => environment.environmentId === project.environmentId,
+        ),
+    ),
+    environmentLabels,
+    scopedProject,
+  );
 
   const selectedHost = search.selectedHost ?? search.host;
   // A named server still connecting is kept named rather than falling back: falling back while it
@@ -199,6 +211,7 @@ export function usePullRequestScope(
     scopedProjectId,
     scopedProject,
     scopedProjects,
+    pickerProjects,
     selectedProject,
     queryEnvironmentIds,
     environmentQueries,

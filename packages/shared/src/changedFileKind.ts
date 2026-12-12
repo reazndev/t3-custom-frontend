@@ -1,6 +1,6 @@
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
 
-export type ChangedFileKind = keyof NonNullable<PullRequestChangeBreakdown>;
+export type ChangedFileKind = Exclude<keyof NonNullable<PullRequestChangeBreakdown>, "files">;
 
 export function summarizeChangedFiles(
   files: ReadonlyArray<{ path: string; additions: number; deletions: number }>,

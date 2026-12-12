@@ -380,7 +380,8 @@ html.dark [data-app-sidebar] {
 }
 
 @media (min-width: 48rem) {
-  [data-slot="sidebar-wrapper"]:has([data-chat-header]) {
+  /* The PR and issue pages wear the chat's frame: their header carries data-page-header. */
+  [data-slot="sidebar-wrapper"]:has([data-chat-header], [data-page-header]) {
     --chat-frame: var(--ru-field);
 
     & [data-app-sidebar] {
@@ -393,11 +394,13 @@ html.dark [data-app-sidebar] {
     }
 
     & [data-chat-column]:has(> [data-chat-header]),
-    & [data-chat-header] {
+    & :has(> [data-page-header]),
+    & [data-chat-header],
+    & [data-page-header] {
       background-color: var(--chat-frame);
     }
 
-    & [data-chat-header] + div {
+    & :is([data-chat-header], [data-page-header]) + div {
       margin: 0 6px 6px;
       overflow: clip;
       border-radius: 12px;
@@ -439,7 +442,7 @@ html.dark [data-app-sidebar] {
     }
   }
 
-  html.dark [data-slot="sidebar-wrapper"]:has([data-chat-header]) {
+  html.dark [data-slot="sidebar-wrapper"]:has([data-chat-header], [data-page-header]) {
     --chat-frame: var(--ru-raised);
   }
 }

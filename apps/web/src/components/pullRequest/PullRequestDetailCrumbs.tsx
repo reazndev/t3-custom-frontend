@@ -2,8 +2,8 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { T, useGT, select } from "gt-react";
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import { ArrowLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { cn } from "~/lib/utils";
@@ -224,6 +224,62 @@ export function PullRequestDetailCrumbs({
           </>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** The page's top bar: repository › number › title, which stays put while the tabs below change. */
+export function PullRequestPageCrumbs({
+  detail,
+  toneClassName,
+  repositoryUrl,
+  openOnHostText,
+  icon,
+  children,
+}: {
+  detail: CrumbsPullRequest;
+  icon?: ReactNode;
+  toneClassName: string;
+  repositoryUrl: string | null;
+  openOnHostText: string;
+  children?: ReactNode;
+}) {
+  const gt = useGT();
+  const openLink = useOpenLink(null);
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+      {icon}
+      {repositoryUrl ? (
+        <button
+          type="button"
+          onClick={(event) => void openLink(repositoryUrl, { event }).catch(console.error)}
+          aria-label={gt`Open ${{ repository: detail.repository }} repository`}
+          className="max-w-48 shrink-0 cursor-pointer truncate text-muted-foreground hover:text-foreground [-webkit-app-region:no-drag]"
+        >
+          {detail.repository}
+        </button>
+      ) : (
+        <span className="max-w-48 shrink-0 truncate text-muted-foreground">
+          {detail.repository}
+        </span>
+      )}
+      <ChevronRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground/60" />
+      <span className="flex shrink-0 [-webkit-app-region:no-drag]">
+        <NumberLink
+          detail={detail}
+          threadRef={null}
+          toneClassName={toneClassName}
+          openOnHostText={openOnHostText}
+          focusable
+        />
+      </span>
+      <span
+        className="min-w-0 truncate font-medium text-foreground"
+        dir={textDirection(detail.title)}
+      >
+        {detail.title}
+      </span>
+      {children}
     </div>
   );
 }
