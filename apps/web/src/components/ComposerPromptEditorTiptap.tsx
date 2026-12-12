@@ -1,3 +1,4 @@
+import { scopedProjectKey } from "@t3tools/client-runtime/environment";
 import { useNativeFileDrag } from "../useNativeFileDrag";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
@@ -142,6 +143,7 @@ import { SkillChipPopover, skillPopoverDescription } from "./chat/SkillInlineTex
 import { AssistantCitationChip } from "./chat/AssistantCitationChip";
 import type { AssistantCitationSpeechTarget } from "./chat/AssistantCitationCommentEditor";
 import { HiddenThreadContext } from "./chat/backgroundThread";
+import { ComposerGithubReferences } from "./chat/ComposerGithubReferences";
 import { ModelMentionChip, modelMentionKey, modelMentionKeysAtom } from "./chat/ModelMentionChip";
 import { getTimelinePageScrollKey } from "./chat/pageScrollController";
 import { ContextChip } from "./ContextChip";
@@ -1283,7 +1285,7 @@ function ComposerPromptEditorTiptapInner(
     importContextFragment,
   }));
 
-  const { environmentId } = use(ComposerContextActionsContext);
+  const { environmentId, projectId } = use(ComposerContextActionsContext);
   const modelKeys = useAtomValue(modelMentionKeysAtom(environmentId ?? ""));
   // Stable so a skills or models refresh does not rerun the controlled-value effect.
   const skillLabelFor = useStableCallback((name: string) => composerSkillMeta(skills, name));
@@ -2409,6 +2411,14 @@ function ComposerPromptEditorTiptapInner(
               containerClassName,
             )}
           >
+            {editor && environmentId && projectId && !literalText ? (
+              <ComposerGithubReferences
+                key={scopedProjectKey({ environmentId, projectId })}
+                editor={editor}
+                environmentId={environmentId}
+                projectId={projectId}
+              />
+            ) : null}
             <EditorContent
               editor={editor}
               className="col-start-1 row-start-1"
