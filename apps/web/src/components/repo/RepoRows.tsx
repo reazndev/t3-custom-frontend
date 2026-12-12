@@ -28,12 +28,12 @@ export function RepoSection(props: {
 }) {
   const [open, setOpen] = useState(props.defaultOpen ?? true);
   return (
-    <section className="flex flex-col">
+    <section className="flex flex-col overflow-hidden rounded-lg bg-foreground/[0.035]">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/50 px-3 text-left text-xs font-medium text-foreground hover:bg-muted"
+        className="flex h-9 items-center gap-1.5 bg-foreground/[0.09] px-3 text-left text-xs font-medium text-foreground hover:bg-foreground/[0.12]"
       >
         <ChevronRightIcon
           aria-hidden
@@ -68,7 +68,7 @@ function RepoRow(props: {
       <button
         type="button"
         onClick={props.onOpen}
-        className="flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none"
+        className="flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:outline-none"
       >
         <span className="flex w-4 shrink-0 justify-center">{props.glyph}</span>
         {props.number ? (
