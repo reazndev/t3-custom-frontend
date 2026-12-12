@@ -549,42 +549,39 @@ html:root .chat-markdown .chat-markdown-codeblock pre {
   }
 }
 
+/* One wide scene along the bottom. It fades to a low opacity behind the chat column, instead of
+   stopping at its edge, so the text and composer stay readable over it. */
 [data-environment-art] {
+  --art-lane: var(--chat-content-max-width);
+  --art-behind-chat: 0.16;
+  --art-dim: rgb(0 0 0 / var(--art-behind-chat));
   position: absolute;
   inset-inline: var(--chat-lane-inset-start, 0px) var(--chat-lane-inset-end, 0px);
   bottom: 0;
+  height: min(26%, 15rem);
   z-index: 1;
   pointer-events: none;
   user-select: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
   opacity: 0.58;
-
-  & [data-environment-art-panel] {
-    --art-fade: linear-gradient(to right, black 65%, transparent);
-    width: clamp(0px, (100% - var(--chat-content-max-width)) / 2, 400px);
-    min-width: 0;
-    background-color: var(--ru-fg-2);
-    mask-image: var(--art-mask, linear-gradient(transparent, transparent)), var(--art-fade);
-    mask-size: 100% 100%;
-    mask-composite: intersect;
-  }
-
-  & [data-environment-art-panel]:last-child {
-    --art-fade: linear-gradient(to left, black 65%, transparent);
-  }
+  background-color: var(--ru-fg-2);
+  mask-image:
+    var(--art-mask, linear-gradient(transparent, transparent)),
+    linear-gradient(
+      to right,
+      black calc(50% - var(--art-lane) / 2 - 8rem),
+      var(--art-dim) calc(50% - var(--art-lane) / 2 + 3rem),
+      var(--art-dim) calc(50% + var(--art-lane) / 2 - 3rem),
+      black calc(50% + var(--art-lane) / 2 + 8rem)
+    );
+  mask-size: 100% 100%;
+  mask-composite: intersect;
 }
 
+/* The new-chat screen has nothing but the composer in the middle, so the scene is taller there and
+   shows more of itself behind it. */
 [data-environment-art][data-panorama] {
+  --art-behind-chat: 0.4;
   height: min(40%, 22rem);
-
-  & [data-environment-art-panel] {
-    --art-fade: linear-gradient(black, black);
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto !important;
-  }
 }
 
 /* Composer attachments sit tucked behind the card's top edge, showing a strip of each tile. Hover
