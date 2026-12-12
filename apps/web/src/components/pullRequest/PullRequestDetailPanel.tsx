@@ -7,6 +7,7 @@ import {
 import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/state/pull-requests";
 import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
+import { useNavigate } from "@tanstack/react-router";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -469,6 +470,14 @@ export function PullRequestDetailPanel({
     (project) =>
       project.id === requestedReference.projectId && project.environmentId === environmentId,
   );
+  const navigate = useNavigate();
+  const openRepository = project
+    ? () =>
+        void navigate({
+          to: "/repo",
+          search: { environmentId, projectId: project.id, tab: "all" },
+        })
+    : null;
   const repositoryIdentity = project?.repositoryIdentity;
   const supportsThreadPullRequests = environmentConfigs.get(environmentId) !== undefined;
   const reference = internPullRequestReference(
@@ -2470,6 +2479,7 @@ export function PullRequestDetailPanel({
               toneClassName={statePresentation.toneClassName}
               repositoryUrl={repositoryUrl}
               openOnHostText={openOnHostText}
+              onOpenRepository={openRepository}
             >
               <PullRequestChangeBreakdownStat
                 environmentId={environmentId}
@@ -2606,6 +2616,7 @@ export function PullRequestDetailPanel({
           condensed={condensed}
           repositoryUrl={repositoryUrl}
           openOnHostText={openOnHostText}
+          onOpenRepository={openRepository}
           onBack={onBack}
         />
         <div className="mr-4 flex h-7 shrink-0 select-none items-center justify-end gap-1">

@@ -14505,7 +14505,8 @@
       }
     ]
   ],
-  "02f1d50d9fd962cd": ["Repository ", ["repository"], " öffnen"],
+  "c787133a6ad17862": [["repository"], " in T3 Code anzeigen"],
+  "e274b15943749109": [["repository"], " im Browser öffnen"],
   "2b55951478b71805": "Zurück zu den Pull Requests",
   "48338ee42b00c5bc": "erhält Änderungen von",
   "552cd1d8b82c5688": "Pull-Request-Tabs",
