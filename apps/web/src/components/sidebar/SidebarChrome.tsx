@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useGT } from "gt-react";
 import { memo } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -25,6 +25,13 @@ import {
 } from "../ui/sidebar";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
+import { readLocalApi } from "../../localApi";
+import {
+  closeSplitPane,
+  isInSplitPane,
+  openSplitPane,
+  type SplitTarget,
+} from "../../splitPaneStore";
 import { useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
@@ -139,11 +146,13 @@ function SidebarUtilityItem({
   label,
   isActive = false,
   onClick,
+  onContextMenu,
 }: {
   icon: ReactNode;
   label: string;
   isActive?: boolean;
   onClick: () => void;
+  onContextMenu?: ((event: MouseEvent) => void) | undefined;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
@@ -154,6 +163,7 @@ function SidebarUtilityItem({
             aria-current={isActive ? "page" : undefined}
             isActive={isActive}
             onClick={onClick}
+            onContextMenu={onContextMenu}
             size="icon"
           >
             {icon}
@@ -190,6 +200,33 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     if (isMobile) setOpenMobile(false);
     void open();
   };
+  // The split pane only shows on wide screens, and never beside the page itself.
+  const splitMenu = (targetOf: () => SplitTarget, isActive: boolean) =>
+    isMobile || isActive
+      ? undefined
+      : (event: MouseEvent) => {
+          const api = readLocalApi();
+          if (!api) return;
+          event.preventDefault();
+          const target = targetOf();
+          const wasInSplit = isInSplitPane(target);
+          void api.contextMenu
+            .show(
+              [
+                {
+                  id: "split" as const,
+                  label: wasInSplit ? gt`Close split view` : gt`Open in split view`,
+                },
+              ],
+              { x: event.clientX, y: event.clientY },
+              "mouse",
+            )
+            .then((clicked) => {
+              if (clicked !== "split") return;
+              if (wasInSplit) closeSplitPane();
+              else openSplitPane(target);
+            });
+        };
 
   return (
     <SidebarMenu className="flex-row items-center">
@@ -207,6 +244,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           onClick={go(() =>
             navigate({ to: "/pull-requests", search: readPullRequestListPreferences() }),
           )}
+          onContextMenu={splitMenu(
+            () => ({
+              kind: "page",
+              page: "pull-requests",
+              search: readPullRequestListPreferences(),
+            }),
+            section === "pullRequests",
+          )}
         />
       ) : null}
       {issuesSupported && !hiddenEntries.includes("issues") ? (
@@ -215,6 +260,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           label={gt({ context: "sidebar link to the list of issues" })`Issues`}
           isActive={section === "issues"}
           onClick={go(() => navigate({ to: "/issues", search: readIssueListPreferences() }))}
+          onContextMenu={splitMenu(
+            () => ({ kind: "page", page: "issues", search: readIssueListPreferences() }),
+            section === "issues",
+          )}
         />
       ) : null}
       <div className="flex min-w-0 flex-1 items-center justify-end">

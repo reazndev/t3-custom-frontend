@@ -90,6 +90,7 @@ import { RelativeTime } from "~/components/RelativeTime";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { BackgroundThreadContext } from "../chat/backgroundThread";
+import { isKeyForView, SplitPanePageContext } from "../splitPanePage";
 import { Alert, AlertAction, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
@@ -503,6 +504,7 @@ export function PullRequestDetailPanel({
   const [threadPickerOpen, setThreadPickerOpen] = useState(false);
   const [openReviewRequest, setOpenReviewRequest] = useState(0);
   const backgroundThread = use(BackgroundThreadContext);
+  const inSplitPane = use(SplitPanePageContext) !== null;
   const revealAnchor = parsePullRequestAnchor(revealUrl);
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
@@ -721,6 +723,7 @@ export function PullRequestDetailPanel({
       backgroundThread ||
       event.defaultPrevented ||
       isCommandPaletteOpen() ||
+      !isKeyForView(event, inSplitPane) ||
       (event.target instanceof Element && event.target.closest("[data-keybinding-capture]"))
     )
       return;

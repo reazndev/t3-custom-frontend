@@ -304,6 +304,7 @@ import {
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
+import { openSplitPane } from "../splitPaneStore";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
@@ -1972,6 +1973,22 @@ function OpenCommandPaletteDialog(props: {
         await navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
       },
     });
+    if (pathname !== "/pull-requests") {
+      actionItems.push({
+        kind: "action",
+        value: "action:pull-requests-split",
+        searchTerms: ["pull requests", "prs", "split", "side by side"],
+        title: gt`Open pull requests in split view`,
+        icon: <PullRequestGlyph.pullRequest className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          openSplitPane({
+            kind: "page",
+            page: "pull-requests",
+            search: readPullRequestListPreferences(),
+          });
+        },
+      });
+    }
   }
 
   if (
@@ -1989,6 +2006,18 @@ function OpenCommandPaletteDialog(props: {
         await navigate({ to: "/issues", search: readIssueListPreferences() });
       },
     });
+    if (pathname !== "/issues") {
+      actionItems.push({
+        kind: "action",
+        value: "action:issues-split",
+        searchTerms: ["issues", "split", "side by side"],
+        title: gt`Open issues in split view`,
+        icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          openSplitPane({ kind: "page", page: "issues", search: readIssueListPreferences() });
+        },
+      });
+    }
   }
 
   actionItems.push({

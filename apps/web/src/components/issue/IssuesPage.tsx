@@ -39,6 +39,7 @@ import { Atom } from "effect/reactivity";
 import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   Fragment,
+  use,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -80,6 +81,8 @@ import { issueFilterProjects, issueListTargets, issueProjectKeys } from "./issue
 import { ISSUE_SAVED_VIEWS } from "./issueSavedViews";
 import { SavedViewsMenu } from "~/components/SavedViewsMenu";
 import { PageSidebar } from "~/components/PageSidebar";
+import { isKeyForView, SplitPanePageContext } from "~/components/splitPanePage";
+import { issuesSearchFromUrl } from "./issuesSearch.logic";
 import { ProjectScopePicker } from "~/components/ProjectScopePicker";
 import { PullRequestsUnavailableState } from "~/components/pullRequest/PullRequestsUnavailableState";
 import { Button } from "~/components/ui/button";
@@ -92,7 +95,7 @@ import {
   EmptyTitle,
 } from "~/components/ui/empty";
 import { DetailPageEmpty } from "~/components/DetailPage";
-import { SidebarGroup, SidebarInset, useCloseMobileSidebar } from "~/components/ui/sidebar";
+import { SidebarGroup, useCloseMobileSidebar } from "~/components/ui/sidebar";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
@@ -211,7 +214,13 @@ export function IssuesPage() {
   const gt = useGT();
   const resolve = useMessages();
   const navigate = useNavigate({ from: "/issues" });
-  const search = useSearch({ from: "/_chat/issues" });
+  const splitPane = use(SplitPanePageContext);
+  const inSplitPane = splitPane !== null;
+  const routeSearch = useSearch({ from: "/_chat/issues", shouldThrow: false });
+  const search =
+    splitPane === null && routeSearch !== undefined
+      ? routeSearch
+      : issuesSearchFromUrl((splitPane?.search ?? {}) as Record<string, unknown>);
   const { environments } = useEnvironments();
   const projects = useProjects();
   const issuesSupported = useIssuesSupported();
@@ -394,7 +403,8 @@ export function IssuesPage() {
       ...(merged.key ? { key: merged.key } : {}),
     };
     writeIssueListPreferences(issueListPreferences(next));
-    void navigate({ search: next });
+    if (splitPane === null) void navigate({ search: next });
+    else splitPane.updateSearch(() => next);
   };
   const clearedSelection = {
     selectedEnvironmentId: undefined,
@@ -544,7 +554,13 @@ export function IssuesPage() {
   });
 
   const onRightPanelKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || isCommandPaletteOpen() || panelSurface === null) return;
+    if (
+      event.defaultPrevented ||
+      isCommandPaletteOpen() ||
+      panelSurface === null ||
+      !isKeyForView(event, inSplitPane)
+    )
+      return;
     const command = resolveShortcutCommand(event, keybindings, {
       context: { ...getShortcutContext(), rightPanelOpen: rightPanelState.isOpen },
     });
@@ -676,9 +692,9 @@ export function IssuesPage() {
   );
 
   return (
-    <SidebarInset
+    <div
       {...workspaceAreaProps("issues", 1)}
-      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
       <PageSidebar
         header={
@@ -867,7 +883,7 @@ export function IssuesPage() {
           )}
         </div>
       </div>
-    </SidebarInset>
+    </div>
   );
 }
 

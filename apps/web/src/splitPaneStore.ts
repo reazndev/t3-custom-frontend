@@ -6,30 +6,59 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { createMemoryStorage, resolveStorage } from "./lib/storage";
 import { isMacPlatform } from "./lib/utils";
 
-/** The pane may not squeeze either chat below this share of the row. */
+/** The pane may not squeeze either view below this share of the row. */
 const MIN_FRACTION = 0.25;
 
+/** Pages that can sit in the split pane, named by their route path. */
+export type SplitPage = "pull-requests" | "issues";
+
+/** A thread, or a page with the search it shows, which the page validates when it reads it. */
+export type SplitTarget =
+  | { readonly kind: "thread"; readonly threadRef: ScopedThreadRef }
+  | { readonly kind: "page"; readonly page: SplitPage; readonly search: object };
+
 interface SplitPaneState {
-  /** The thread shown beside the routed one. */
-  readonly threadRef: ScopedThreadRef | null;
+  /** The view shown beside the routed one. */
+  readonly target: SplitTarget | null;
   /** The split pane's share of the row's width. */
   readonly fraction: number;
-  /** The routed thread, and the one routed before it, which the shortcut puts beside it. */
-  readonly mainRef: ScopedThreadRef | null;
-  readonly previousMainRef: ScopedThreadRef | null;
+  /** The routed view, and the one routed before it, which the shortcut puts beside it. */
+  readonly main: SplitTarget | null;
+  readonly previousMain: SplitTarget | null;
 }
 
-/** A second thread beside the routed one. It survives reloads, like the open thread does. */
+interface SplitPaneStateV0 {
+  readonly threadRef?: ScopedThreadRef | null;
+  readonly fraction?: number;
+  readonly mainRef?: ScopedThreadRef | null;
+  readonly previousMainRef?: ScopedThreadRef | null;
+}
+
+const threadTarget = (threadRef: ScopedThreadRef | null | undefined): SplitTarget | null =>
+  threadRef ? { kind: "thread", threadRef } : null;
+
+/** A view beside the routed one. It survives reloads, like the open thread does. */
 export const useSplitPaneStore = create<SplitPaneState>()(
   persist(
     (): SplitPaneState => ({
-      threadRef: null,
+      target: null,
       fraction: 0.5,
-      mainRef: null,
-      previousMainRef: null,
+      main: null,
+      previousMain: null,
     }),
     {
       name: "t3code:split-pane:v1",
+      version: 1,
+      migrate: (persisted, version) => {
+        if (version !== 0) return persisted as SplitPaneState;
+        const old = persisted as SplitPaneStateV0;
+        return {
+          target: threadTarget(old.threadRef),
+          fraction: old.fraction ?? 0.5,
+          main: threadTarget(old.mainRef),
+          previousMain: threadTarget(old.previousMainRef),
+        };
+      },
       storage: createJSONStorage(() => {
         try {
           return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);
@@ -41,12 +70,21 @@ export const useSplitPaneStore = create<SplitPaneState>()(
   ),
 );
 
-export function openSplitPane(threadRef: ScopedThreadRef) {
-  useSplitPaneStore.setState({ threadRef });
+/** Names the view, ignoring a page's search: a page is open once however it is filtered. */
+export function splitTargetKey(target: SplitTarget): string {
+  return target.kind === "thread" ? scopedThreadKey(target.threadRef) : `page:${target.page}`;
+}
+
+export function sameSplitTarget(a: SplitTarget | null, b: SplitTarget | null): boolean {
+  return a !== null && b !== null && splitTargetKey(a) === splitTargetKey(b);
+}
+
+export function openSplitPane(target: SplitTarget) {
+  useSplitPaneStore.setState({ target });
 }
 
 export function closeSplitPane() {
-  useSplitPaneStore.setState({ threadRef: null });
+  useSplitPaneStore.setState({ target: null });
 }
 
 export function resizeSplitPane(fraction: number) {
@@ -55,32 +93,36 @@ export function resizeSplitPane(fraction: number) {
   });
 }
 
-export function isThreadInSplitPane(threadRef: ScopedThreadRef): boolean {
-  return sameThread(useSplitPaneStore.getState().threadRef, threadRef);
+export function isInSplitPane(target: SplitTarget): boolean {
+  return sameSplitTarget(useSplitPaneStore.getState().target, target);
 }
 
-function sameThread(a: ScopedThreadRef | null, b: ScopedThreadRef | null): boolean {
-  return a !== null && b !== null && scopedThreadKey(a) === scopedThreadKey(b);
-}
-
-export function recordMainThread(mainRef: ScopedThreadRef | null) {
-  useSplitPaneStore.setState((state) =>
-    mainRef === null || sameThread(state.mainRef, mainRef)
-      ? state
-      : { mainRef, previousMainRef: state.mainRef ?? state.previousMainRef },
+/** Changes the search of the page in the split pane. */
+export function updateSplitPageSearch(update: (previous: object) => object) {
+  useSplitPaneStore.setState(({ target }) =>
+    target?.kind === "page" ? { target: { ...target, search: update(target.search) } } : {},
   );
 }
 
-/** Closes the split, or opens the previously routed thread beside the routed one. */
+/** Keeps the routed view, and a routed page's latest search, for the shortcut and swaps. */
+export function recordMainView(main: SplitTarget | null) {
+  useSplitPaneStore.setState((state) => {
+    if (main === null) return state;
+    if (sameSplitTarget(state.main, main)) return { main };
+    return { main, previousMain: state.main ?? state.previousMain };
+  });
+}
+
+/** Closes the split, or opens the previously routed view beside the routed one. */
 export function toggleSplitPane() {
-  const { threadRef, mainRef, previousMainRef } = useSplitPaneStore.getState();
-  if (threadRef !== null) closeSplitPane();
-  else if (previousMainRef !== null && !sameThread(previousMainRef, mainRef)) {
-    openSplitPane(previousMainRef);
+  const { target, main, previousMain } = useSplitPaneStore.getState();
+  if (target !== null) closeSplitPane();
+  else if (previousMain !== null && !sameSplitTarget(previousMain, main)) {
+    openSplitPane(previousMain);
   }
 }
 
-export const SPLIT_PANE_SHORTCUT_LABEL = isMacPlatform(navigator.platform) ? "\u2318\\" : "Ctrl+\\";
+export const SPLIT_PANE_SHORTCUT_LABEL = isMacPlatform(navigator.platform) ? "⌘\\" : "Ctrl+\\";
 
 export function isSplitPaneShortcut(event: KeyboardEvent): boolean {
   const mod = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;

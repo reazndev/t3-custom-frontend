@@ -24,6 +24,7 @@ import { LayersIcon, Plug2Icon } from "lucide-react";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 
 import {
+  use,
   useEffect,
   useEffectEvent,
   useRef,
@@ -85,6 +86,8 @@ import { SavedViewsMenu } from "../SavedViewsMenu";
 import { pullRequestsNeedingAttention } from "./pullRequestAttention.logic";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { PageSidebar } from "../PageSidebar";
+import { isKeyForView, SplitPanePageContext } from "../splitPanePage";
+import { pullRequestsSearchFromUrl } from "./pullRequestsSearch.logic";
 import { ProjectScopePicker } from "../ProjectScopePicker";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -107,7 +110,7 @@ import { resolveShortcutCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { Button } from "../ui/button";
-import { SidebarGroup, SidebarInset, useCloseMobileSidebar } from "../ui/sidebar";
+import { SidebarGroup, useCloseMobileSidebar } from "../ui/sidebar";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
@@ -196,11 +199,17 @@ function usePendingListEntries(
 export function PullRequestsPage() {
   const gt = useGT();
   const resolve = useMessages();
-  const search = useSearch({ from: "/_chat/pull-requests" });
+  const splitPane = use(SplitPanePageContext);
+  const routeSearch = useSearch({ from: "/_chat/pull-requests", shouldThrow: false });
+  const search =
+    splitPane === null && routeSearch !== undefined
+      ? routeSearch
+      : pullRequestsSearchFromUrl((splitPane?.search ?? {}) as Record<string, unknown>);
   const sort = search.sort ?? "ready";
   // The sidebar rows show no sizes and regroup by status, so stats load only where a row asks.
   const statsPolicy: PullRequestStatsPolicy = "visible";
   const navigate = useNavigate({ from: "/pull-requests" });
+  const inSplitPane = splitPane !== null;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const [hostReads, setHostReads] = useState<ReadonlyMap<EnvironmentId, PullRequestHostRead>>(
     () => new Map(),
@@ -254,35 +263,39 @@ export function PullRequestsPage() {
           projectId: renderedPullRequestSurface.projectId as ProjectId,
         },
   );
+  const writeSearch = (update: (previous: PullRequestsSearch) => PullRequestsSearch) => {
+    if (splitPane === null) void navigate({ search: update, replace: true });
+    else
+      splitPane.updateSearch((previous) =>
+        update(pullRequestsSearchFromUrl(previous as Record<string, unknown>)),
+      );
+  };
   const updateSearch = (patch: {
     [Key in keyof PullRequestsSearch]?: PullRequestsSearch[Key] | undefined;
   }) =>
-    void navigate({
-      search: (previous: PullRequestsSearch): PullRequestsSearch => {
-        const next = { ...previous, ...patch };
-        return {
-          involvement: next.involvement ?? previous.involvement,
-          state: next.state ?? previous.state,
-          ...(next.sort && next.sort !== "ready" ? { sort: next.sort } : {}),
-          ...(next.repository ? { repository: next.repository } : {}),
-          ...(next.number ? { number: next.number } : {}),
-          ...(next.projectId ? { projectId: next.projectId } : {}),
-          ...(next.environmentId ? { environmentId: next.environmentId } : {}),
-          ...(next.host ? { host: next.host } : {}),
-          ...(next.selectedHost ? { selectedHost: next.selectedHost } : {}),
-          ...(next.selectedProjectId ? { selectedProjectId: next.selectedProjectId } : {}),
-          ...(next.selectedEnvironmentId
-            ? { selectedEnvironmentId: next.selectedEnvironmentId }
-            : {}),
-          ...(next.q ? { q: next.q } : {}),
-          ...(next.draft ? { draft: next.draft } : {}),
-          ...(next.review ? { review: next.review } : {}),
-          ...(next.checks ? { checks: next.checks } : {}),
-          ...(next.author ? { author: next.author } : {}),
-          ...(next.labels && next.labels.length > 0 ? { labels: next.labels } : {}),
-        };
-      },
-      replace: true,
+    writeSearch((previous: PullRequestsSearch): PullRequestsSearch => {
+      const next = { ...previous, ...patch };
+      return {
+        involvement: next.involvement ?? previous.involvement,
+        state: next.state ?? previous.state,
+        ...(next.sort && next.sort !== "ready" ? { sort: next.sort } : {}),
+        ...(next.repository ? { repository: next.repository } : {}),
+        ...(next.number ? { number: next.number } : {}),
+        ...(next.projectId ? { projectId: next.projectId } : {}),
+        ...(next.environmentId ? { environmentId: next.environmentId } : {}),
+        ...(next.host ? { host: next.host } : {}),
+        ...(next.selectedHost ? { selectedHost: next.selectedHost } : {}),
+        ...(next.selectedProjectId ? { selectedProjectId: next.selectedProjectId } : {}),
+        ...(next.selectedEnvironmentId
+          ? { selectedEnvironmentId: next.selectedEnvironmentId }
+          : {}),
+        ...(next.q ? { q: next.q } : {}),
+        ...(next.draft ? { draft: next.draft } : {}),
+        ...(next.review ? { review: next.review } : {}),
+        ...(next.checks ? { checks: next.checks } : {}),
+        ...(next.author ? { author: next.author } : {}),
+        ...(next.labels && next.labels.length > 0 ? { labels: next.labels } : {}),
+      };
     });
 
   const clearedSelection = {
@@ -1189,7 +1202,8 @@ export function PullRequestsPage() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- document keydown listener for the right panel and copy-reference shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isCommandPaletteOpen()) return;
+      if (event.defaultPrevented || isCommandPaletteOpen() || !isKeyForView(event, inSplitPane))
+        return;
       const command = resolveShortcutCommand(event, keybindings, {
         context: getShortcutContext(),
       });
@@ -1203,10 +1217,10 @@ export function PullRequestsPage() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [keybindings]);
+  }, [inSplitPane, keybindings]);
 
   return (
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <PageSidebar
         header={
           <>
@@ -1368,7 +1382,7 @@ export function PullRequestsPage() {
           />
         </PullRequestsEmptyDetail>
       )}
-    </SidebarInset>
+    </div>
   );
 }
 
