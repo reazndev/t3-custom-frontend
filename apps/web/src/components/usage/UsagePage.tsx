@@ -7,6 +7,7 @@ import { Atom } from "effect/reactivity";
 import {
   USAGE_CONTRACT_VERSION,
   type EnvironmentId,
+  type KeybindingCommand,
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "@t3tools/contracts";
@@ -57,6 +58,7 @@ import {
   formatPercent,
   formatTokens,
   formatUsd,
+  makeDayRangeWindow,
   makeWindow,
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
@@ -90,6 +92,7 @@ import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
 import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
+import { UsagePeriodPicker, type UsageDayRange } from "./UsagePeriodPicker";
 import {
   breakdownHourLabel,
   costTypeSegments,
@@ -122,6 +125,12 @@ function isUsageMetric(value: string | null | undefined): value is UsageMetric {
 
 function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
   return WINDOW_OPTIONS.some((option) => option.days === value);
+}
+
+function windowForPreferences({ windowDays, customRange }: UsagePagePreferences) {
+  return customRange
+    ? makeDayRangeWindow(customRange.sinceDay, customRange.untilDay)
+    : makeWindow(windowDays, undefined, windowDays === 1 ? "hour" : "day");
 }
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
@@ -190,22 +199,13 @@ export function UsagePage() {
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
-  const shortcutTitle = (
-    option: (typeof METRIC_OPTIONS)[number] | (typeof WINDOW_OPTIONS)[number],
-  ) => {
-    const shortcut = shortcutLabelForCommand(keybindings, option.command, {
-      context: { usagePageOpen: true },
-    });
+  const shortcutFor = (option: { readonly command: KeybindingCommand }) =>
+    shortcutLabelForCommand(keybindings, option.command, { context: { usagePageOpen: true } });
+  const shortcutTitle = (option: (typeof METRIC_OPTIONS)[number]) => {
+    const shortcut = shortcutFor(option);
     return shortcut ? gt`${{ label: m(option.label) }} (${{ shortcut }})` : m(option.label);
   };
-  const [windowSelection, setWindowSelection] = useState(() => ({
-    days: preferences.windowDays,
-    window: makeWindow(
-      preferences.windowDays,
-      undefined,
-      preferences.windowDays === 1 ? "hour" : "day",
-    ),
-  }));
+  const [window, setWindow] = useState(() => windowForPreferences(preferences));
   const metric = preferences.metric;
   const showingLimits = metric === "limits";
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -216,8 +216,7 @@ export function UsagePage() {
   const [selectedEnvironmentIds, setSelectedEnvironmentIds] =
     useState<ReadonlySet<EnvironmentId> | null>(null);
   const hiddenProviders = new Set(preferences.hiddenProviders);
-  const { days: windowDays, window } = windowSelection;
-  const isPast24Hours = windowDays === 1;
+  const { windowDays, customRange } = preferences;
   const {
     merged: answeredUsage,
     environments,
@@ -252,19 +251,23 @@ export function UsagePage() {
     (environment) => environment.canReadDiagnostics,
   );
 
-  const updatePreferences = (patch: Partial<UsagePagePreferences>) => {
-    const nextPreferences = { ...preferences, ...patch };
+  const savePreferences = (nextPreferences: UsagePagePreferences) => {
     setPreferences(nextPreferences);
     saveUsagePagePreferences(nextPreferences);
   };
+  const updatePreferences = (patch: Partial<UsagePagePreferences>) =>
+    savePreferences({ ...preferences, ...patch });
+  const selectPeriod = (nextPreferences: UsagePagePreferences) => {
+    savePreferences(nextPreferences);
+    setWindow(windowForPreferences(nextPreferences));
+  };
   const selectWindow = (days: number) => {
     if (!isUsageWindowDays(days)) return;
-    updatePreferences({ windowDays: days });
-    setWindowSelection({
-      days,
-      window: makeWindow(days, undefined, days === 1 ? "hour" : "day"),
-    });
+    const { customRange: _cleared, ...rest } = preferences;
+    selectPeriod({ ...rest, windowDays: days });
   };
+  const selectCustomRange = (range: UsageDayRange) =>
+    selectPeriod({ ...preferences, customRange: range });
   const selectMetric = (nextMetric: UsageMetric) => {
     if (nextMetric === "limits") setLimitsNow(Date.now());
     updatePreferences({ metric: nextMetric });
@@ -337,14 +340,14 @@ export function UsagePage() {
       });
       return;
     }
-    const nextWindow = makeWindow(windowDays, undefined, isPast24Hours ? "hour" : "day");
+    const nextWindow = windowForPreferences(preferences);
     if (
       nextWindow.sinceDay !== window.sinceDay ||
       nextWindow.untilDay !== window.untilDay ||
       nextWindow.sinceTime !== window.sinceTime ||
       nextWindow.untilTime !== window.untilTime
     ) {
-      setWindowSelection({ days: windowDays, window: nextWindow });
+      setWindow(nextWindow);
     }
     refreshingRef.current = true;
     setIsRefreshing(true);
@@ -388,7 +391,18 @@ export function UsagePage() {
     shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
       ? gt`${{ start: formatDateTimeShort(shownWindow.sinceTime, shownWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(shownWindow.untilTime, shownWindow.timeZone, hour12, locale) }}`
       : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
-  const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
+  const presetLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
+  // Limits are always current, so they have no period.
+  const periodPicker = showingLimits ? null : (
+    <UsagePeriodPicker
+      label={customRange || !presetLabel ? windowLabel : m(presetLabel)}
+      activeDays={customRange ? null : windowDays}
+      range={{ sinceDay: shownWindow.sinceDay, untilDay: shownWindow.untilDay }}
+      shortcutFor={shortcutFor}
+      onSelectDays={selectWindow}
+      onSelectRange={selectCustomRange}
+    />
+  );
   const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
   const topbarContent = (
     <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 @4xl/usage-header:flex">
@@ -421,31 +435,14 @@ export function UsagePage() {
           />
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
-      {!showingLimits ? (
+      {!showingLimits && !customRange ? (
         <span className="hidden min-w-0 truncate text-xs text-muted-foreground @7xl/usage-header:block">
           {windowLabel}
         </span>
       ) : null}
       <div className="ms-auto hidden shrink-0 items-center justify-end gap-2 @4xl/usage-header:flex">
-        {/* Limits are always current, so they have no period. The period sits before the metric
-            tabs so dropping it never moves them. */}
-        {showingLimits ? null : (
-          <ToggleGroup
-            aria-label={gt`Usage period`}
-            variant="segmented"
-            value={[String(windowDays)]}
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) selectWindow(Number(value));
-            }}
-          >
-            {WINDOW_OPTIONS.map((option) => (
-              <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
-                {m(option.label)}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-        )}
+        {/* The period sits before the metric tabs so dropping it never moves them. */}
+        {periodPicker}
         <ToggleGroup
           aria-label={gt`Usage metric`}
           variant="segmented"
@@ -473,29 +470,7 @@ export function UsagePage() {
         </Button>
       </div>
       <div className="ms-auto flex shrink-0 items-center justify-end gap-1 @4xl/usage-header:hidden">
-        {showingLimits ? null : (
-          <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
-            <SelectTrigger
-              aria-label={gt`Usage period`}
-              size="compact"
-              variant="ghost"
-              className="w-auto min-w-0"
-            >
-              <SelectValue>{windowOptionLabel && m(windowOptionLabel)}</SelectValue>
-            </SelectTrigger>
-            <SelectPopup align="end" alignItemWithTrigger={false}>
-              {WINDOW_OPTIONS.map((option) => (
-                <SelectItem
-                  key={option.days}
-                  value={String(option.days)}
-                  title={shortcutTitle(option)}
-                >
-                  {m(option.label)}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        )}
+        {periodPicker}
         <Select
           value={metric}
           onValueChange={(value) => {

@@ -329,29 +329,35 @@ export function formatRelativeHourShort(
   return formatDateTimeShort(hourStart, timeZone, hour12, locale);
 }
 
+function viewerDayFormat(): { readonly timeZone: string; readonly format: Intl.DateTimeFormat } {
+  const dayOptions = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  try {
+    return { timeZone, format: new Intl.DateTimeFormat("en-CA", { timeZone, ...dayOptions }) };
+  } catch {
+    return {
+      timeZone: "UTC",
+      format: new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", ...dayOptions }),
+    };
+  }
+}
+
+/** A daily window over whole calendar days in the viewer's zone, both ends included. */
+export function makeDayRangeWindow(sinceDay: string, untilDay: string): UsageSummaryInput {
+  return {
+    sinceDay: UsageDay.make(sinceDay),
+    untilDay: UsageDay.make(untilDay),
+    timeZone: viewerDayFormat().timeZone,
+    resolution: "day",
+  };
+}
+
 export function makeWindow(
   days: number,
   now = new Date(),
   resolution: UsageResolution = "day",
 ): UsageSummaryInput {
-  let timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  let format: Intl.DateTimeFormat;
-  try {
-    format = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  } catch {
-    timeZone = "UTC";
-    format = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  }
+  const { timeZone, format } = viewerDayFormat();
   const untilDay = format.format(now);
   if (resolution === "hour") {
     const untilTimeMs = Math.floor(now.getTime() / 60_000) * 60_000;

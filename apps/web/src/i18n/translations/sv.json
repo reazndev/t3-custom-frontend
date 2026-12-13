@@ -13127,6 +13127,7 @@
       }
     ]
   ],
+  "c9cae7bac5f42342": "Läs in fler",
   "df23678c28c56593": "Alla projekt är dolda",
   "2ccf231996dc89c2": "Inga ärendehanterare att läsa",
   "ffdb63a22901a1fa": "Lägg till ett projekt vars fjärr finns i en ärendehanterare som stöds.",
@@ -13137,7 +13138,6 @@
     },
     " Visar de ärenden som lästes in."
   ],
-  "c9cae7bac5f42342": "Läs in fler",
   "fa0829801fb7fb09": "Pick one from the list to see its details.",
   "e90eb1e1e6dc6210": "Assigned to you",
   "0475363ab0dea4b0": "New",
@@ -22539,7 +22539,6 @@
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " till ", ["end"]],
   "40093c0b46900f0d": "Sökväg i användning",
-  "5adbe01453656c71": "Användningsperiod",
   "8751a5e7387b6e20": "Användningsmått",
   "5261e23d30fab800": "Uppdatera gränser",
   "956bbf714c7aa12a": "Uppdatera användning",
@@ -22625,6 +22624,10 @@
   "b11af3f3da3d494e": "Summorna är ofullständiga medan valda miljöer genomsöks.",
   "8062808b87ce6032": "Modellpriser",
   "cf5409d12fc3f53b": "Alla leverantörer",
+  "5adbe01453656c71": "Användningsperiod",
+  "d4450156e7f1c23a": "Välj användningsperiod",
+  "704acec385c24d12": "Välj ett startdatum",
+  "03f2c4e0e2a0be23": "Välj ett slutdatum",
   "624edfb10567d447": "Priserna har inte lästs in",
   "2614b8d802282577": "Skrivskyddad åtkomst",
   "2ffd304d8c1d42b1": "Ange ett modell-id.",

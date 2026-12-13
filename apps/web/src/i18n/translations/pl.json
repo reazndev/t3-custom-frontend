@@ -14265,6 +14265,7 @@
       }
     ]
   ],
+  "c9cae7bac5f42342": "Wczytaj więcej",
   "df23678c28c56593": "Wszystkie projekty są ukryte",
   "2ccf231996dc89c2": "Brak trackerów do odczytu",
   "ffdb63a22901a1fa": "Dodaj projekt, którego zdalne repozytorium znajduje się na obsługiwanym trackerze.",
@@ -14275,7 +14276,6 @@
     },
     " Pokazywane są wczytane zgłoszenia."
   ],
-  "c9cae7bac5f42342": "Wczytaj więcej",
   "fa0829801fb7fb09": "Pick one from the list to see its details.",
   "e90eb1e1e6dc6210": "Assigned to you",
   "0475363ab0dea4b0": "New",
@@ -24298,7 +24298,6 @@
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " do ", ["end"]],
   "40093c0b46900f0d": "Okruszek użycia",
-  "5adbe01453656c71": "Okres użycia",
   "8751a5e7387b6e20": "Metryka użycia",
   "5261e23d30fab800": "Odśwież limity",
   "956bbf714c7aa12a": "Odśwież użycie",
@@ -24408,6 +24407,10 @@
   "b11af3f3da3d494e": "Sumy są częściowe, dopóki wybrane środowiska się skanują.",
   "8062808b87ce6032": "Ceny modeli",
   "cf5409d12fc3f53b": "Wszyscy dostawcy",
+  "5adbe01453656c71": "Okres użycia",
+  "d4450156e7f1c23a": "Wybierz okres użycia",
+  "704acec385c24d12": "Wybierz datę początkową",
+  "03f2c4e0e2a0be23": "Wybierz datę końcową",
   "624edfb10567d447": "Ceny nie zostały wczytane",
   "2614b8d802282577": "Dostęp tylko do odczytu",
   "2ffd304d8c1d42b1": "Podaj identyfikator modelu.",

@@ -13306,6 +13306,7 @@
       }
     ]
   ],
+  "c9cae7bac5f42342": "Mehr laden",
   "df23678c28c56593": "Alle Projekte sind ausgeblendet",
   "2ccf231996dc89c2": "Keine Tracker zum Lesen",
   "ffdb63a22901a1fa": "Füge ein Projekt hinzu, dessen Remote bei einem unterstützten Tracker liegt.",
@@ -13316,7 +13317,6 @@
     },
     " Die geladenen Issues werden angezeigt."
   ],
-  "c9cae7bac5f42342": "Mehr laden",
   "fa0829801fb7fb09": "Pick one from the list to see its details.",
   "e90eb1e1e6dc6210": "Assigned to you",
   "0475363ab0dea4b0": "New",
@@ -22755,7 +22755,6 @@
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " bis ", ["end"]],
   "40093c0b46900f0d": "Navigationspfad der Nutzung",
-  "5adbe01453656c71": "Nutzungszeitraum",
   "8751a5e7387b6e20": "Nutzungsmetrik",
   "5261e23d30fab800": "Limits aktualisieren",
   "956bbf714c7aa12a": "Nutzung aktualisieren",
@@ -22857,6 +22856,10 @@
   "b11af3f3da3d494e": "Die Summen sind unvollständig, während ausgewählte Umgebungen scannen.",
   "8062808b87ce6032": "Modellpreise",
   "cf5409d12fc3f53b": "Alle Anbieter",
+  "5adbe01453656c71": "Nutzungszeitraum",
+  "d4450156e7f1c23a": "Nutzungszeitraum wählen",
+  "704acec385c24d12": "Startdatum wählen",
+  "03f2c4e0e2a0be23": "Enddatum wählen",
   "624edfb10567d447": "Preise nicht geladen",
   "2614b8d802282577": "Nur Lesezugriff",
   "2ffd304d8c1d42b1": "Gib eine Modell-ID ein.",
