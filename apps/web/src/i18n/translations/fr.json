@@ -13257,6 +13257,7 @@
       }
     ]
   ],
+  "c9cae7bac5f42342": "Charger plus",
   "df23678c28c56593": "Tous les projets sont masqués",
   "2ccf231996dc89c2": "Aucun gestionnaire de tickets à lire",
   "ffdb63a22901a1fa": "Ajoutez un projet dont le remote est sur un gestionnaire de tickets pris en charge.",
@@ -13267,7 +13268,6 @@
     },
     " Affichage des tickets chargés."
   ],
-  "c9cae7bac5f42342": "Charger plus",
   "fa0829801fb7fb09": "Pick one from the list to see its details.",
   "e90eb1e1e6dc6210": "Assigned to you",
   "0475363ab0dea4b0": "New",
@@ -22783,7 +22783,6 @@
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": ["Du ", ["start"], " au ", ["end"]],
   "40093c0b46900f0d": "Fil d’Ariane de l’utilisation",
-  "5adbe01453656c71": "Période d’utilisation",
   "8751a5e7387b6e20": "Métrique d’utilisation",
   "5261e23d30fab800": "Actualiser les limites",
   "956bbf714c7aa12a": "Actualiser l’utilisation",
@@ -22885,6 +22884,10 @@
   "b11af3f3da3d494e": "Les totaux sont partiels pendant l’analyse des environnements sélectionnés.",
   "8062808b87ce6032": "Prix des modèles",
   "cf5409d12fc3f53b": "Tous les fournisseurs",
+  "5adbe01453656c71": "Période d’utilisation",
+  "d4450156e7f1c23a": "Choisir la période d’utilisation",
+  "704acec385c24d12": "Choisissez une date de début",
+  "03f2c4e0e2a0be23": "Choisissez une date de fin",
   "624edfb10567d447": "Prix non chargés",
   "2614b8d802282577": "Accès en lecture seule",
   "2ffd304d8c1d42b1": "Saisissez un ID de modèle.",

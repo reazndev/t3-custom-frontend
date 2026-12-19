@@ -13215,6 +13215,7 @@
       }
     ]
   ],
+  "c9cae7bac5f42342": "Carregar mais",
   "df23678c28c56593": "Todos os projetos estão ocultos",
   "2ccf231996dc89c2": "Nenhum rastreador para ler",
   "ffdb63a22901a1fa": "Adicione um projeto cujo remoto esteja em um rastreador compatível.",
@@ -13225,7 +13226,6 @@
     },
     " Mostrando as issues que foram carregadas."
   ],
-  "c9cae7bac5f42342": "Carregar mais",
   "fa0829801fb7fb09": "Pick one from the list to see its details.",
   "e90eb1e1e6dc6210": "Assigned to you",
   "0475363ab0dea4b0": "New",
@@ -22688,7 +22688,6 @@
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " a ", ["end"]],
   "40093c0b46900f0d": "Trilha de navegação do uso",
-  "5adbe01453656c71": "Período de uso",
   "8751a5e7387b6e20": "Métrica de uso",
   "5261e23d30fab800": "Atualizar limites",
   "956bbf714c7aa12a": "Atualizar uso",
@@ -22790,6 +22789,10 @@
   "b11af3f3da3d494e": "Os totais são parciais enquanto os ambientes selecionados são verificados.",
   "8062808b87ce6032": "Preços dos modelos",
   "cf5409d12fc3f53b": "Todos os provedores",
+  "5adbe01453656c71": "Período de uso",
+  "d4450156e7f1c23a": "Escolher período de uso",
+  "704acec385c24d12": "Escolha uma data de início",
+  "03f2c4e0e2a0be23": "Escolha uma data de término",
   "624edfb10567d447": "Preços não carregados",
   "2614b8d802282577": "Acesso somente leitura",
   "2ffd304d8c1d42b1": "Informe o ID de um modelo.",
